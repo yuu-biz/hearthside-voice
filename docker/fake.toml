@@ -1,0 +1,21 @@
+# お試し構成 (docker compose --profile fake) の設定: ダミーの LLM・音声認識・音声合成。GPU もモデルも不要。
+[server]
+listen = "0.0.0.0:8395"     # コンテナの中のアドレス。ホストには compose が 127.0.0.1:8395 だけで公開する (docker/compose.yaml)
+allow_remote = true         # コンテナの中で 0.0.0.0 を使うため。ホストの外には公開しない
+data = "/data"
+profiles = "/opt/hearthside/profiles"
+
+[llm]
+url = "http://fake-head:8080"
+
+[voice]
+worker = ["{python}", "-m", "hearthside.testing.fake_companion_tts"]
+
+[ears]
+worker = ["{python}", "-m", "hearthside.testing.fake_stt_worker"]
+
+[companion]
+profile = "luna"
+model = "fake"
+prime = false
+first_alone = false

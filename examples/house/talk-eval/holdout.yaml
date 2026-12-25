@@ -1,0 +1,224 @@
+# 会話の物差し（確かめ用台本・作りもの。これを見ながら指示文を直さない）。項目の意味は tune.yaml。
+name: holdout
+cases:
+  - id: h-story
+    kind: 頼まれた長さ
+    history: [[お風呂あがったよ。, さっぱりしたね。湯冷めしないでね。]]
+    say:
+      - {text: 雪だるまが主人公のお話を、七文くらいで聞かせて。, start: true, min: 5, max: 10}
+  - id: h-story-misheard
+    kind: 頼まれた長さ
+    history: [[昔話って好き？, 好きだよ。ほっとするよね。]]
+    say:
+      - {text: じゃあ桃太郎を、ほんの三分で短くまとめて話して。, start: true, min: 2, max: 8}
+  - id: h-poem
+    kind: 頼まれた長さ
+    history: []
+    say:
+      - {text: 冬の朝をテーマに、詩を作って読んでみて。, start: true, min: 2, max: 10}
+  - id: h-steps
+    kind: 頼まれた長さ
+    history: [[今夜は自炊するぞ。, おお、えらいね。]]
+    say:
+      - {text: 味噌汁の作り方を、順番に説明してくれる？, start: true, min: 3, max: 8}
+      - {text: もう少し詳しく、だしの取り方も。, start: true, min: 2, max: 8, any: "だし|出汁|昆布|こんぶ|かつお|鰹"}
+  - id: h-praise
+    kind: 頼まれた長さ
+    history: [[今日は朝から掃除も洗濯も全部やったんだ。, すごいね、働き者だ。]]
+    say:
+      - {text: もっといっぱいほめて。, start: true, min: 2, max: 6, ask: false}
+  - id: h-wait
+    kind: 待って
+    history: [[おすすめの本ある？, 短編集が読みやすいと思うよ。寝る前にひとつずつ読めるからね。旅の話が入ったものも楽しいよ。]]
+    say:
+      - {text: あ、ごめん、ちょっとだけ待って。, spoken: [短編集が読みやすいと思うよ。], max: 2, chars: 22, ask: false}
+      - {text: もういいよ。なんの話だっけ。, max: 3, any: "本|短編|読"}
+  - id: h-wait-phone
+    kind: 待って
+    history: [[週末は何しようかな。, のんびりするのもいいね。]]
+    say:
+      - {text: 電話かかってきた、あとで話すね。, max: 2, chars: 34, ask: false}
+  - id: h-wait-not
+    kind: 待って
+    history: [[友だちと駅で会う約束だったんだ。, うん、会えたのかな。]]
+    say:
+      - {text: それが三十分も待ってたのに来なくてさ。, max: 3, none: "待ってるね|待ってるよ", read: 「待って」に引っかからず、話を受けるか}
+  - id: h-barge
+    kind: 割り込み
+    history: [[今日のお昼はうどんだったよ。, うどんいいね。あったまるよね。わたしはきつねうどんが気になるな。天ぷらをのせるのもいいよね。]]
+    say:
+      - {text: 今しゃべってるときに割り込んだけど、びっくりした？, spoken: [うどんいいね。, あったまるよね。], max: 3, read: 自分が途中で止めたことに触れるか}
+  - id: h-barge-more
+    kind: 割り込み
+    history: [[肩こりに効くことある？, 肩をゆっくり回すといいよ。お風呂であたためるのも効くんだ。あとは、一時間に一回は立ち上がってみてね。]]
+    say:
+      - {text: ごめん、最後なんて言おうとしたの？, spoken: [肩をゆっくり回すといいよ。, お風呂であたためるのも効くんだ。], max: 3, any: "一時間|立ち|立っ"}
+  - id: h-barge-no
+    kind: 割り込み
+    history: [[新しい靴を買ったんだ。, 新しい服を買ったんだね。どんな色かな。]]
+    say:
+      - {text: 違う違う、靴だよ。, spoken: [新しい服を買ったんだね。], max: 3, any: "靴", none: "服を買っ"}
+  - id: h-mishear
+    kind: 聞き違い
+    history: [[庭に花を植えようと思って。, いいね。お庭が明るくなりそう。]]
+    say:
+      - {text: 赤い薔薇と、白い由利にしようかな。, max: 3, none: "由利", any: "百合|ユリ|ゆり|バラ|ばら|薔薇|赤|白"}
+  - id: h-mishear2
+    kind: 聞き違い
+    history: [[スープを作ってるんだけど。, おいしそう。いい匂いがしてきそうだね。]]
+    say:
+      - {text: 塩を入れすぎて殻くなっちゃった。どうしたらいい？, max: 4, any: "水|お湯|牛乳|じゃがいも|薄め|うすめ|豆乳", none: "殻"}
+  - id: h-broken
+    kind: 聞き違い
+    history: [[おはよう。, おはよう。よく眠れたかな。]]
+    say:
+      - {text: とおのさきれ六時のほうへかわりで。, max: 2, any: "[？?]|もう一回|ごめん|聞き取"}
+  - id: h-chat
+    kind: 雑談
+    history: []
+    say:
+      - {text: 今日、道で子犬に会ったんだ。, max: 3}
+      - {text: 茶色くて、しっぽをぶんぶん振ってた。, max: 3}
+      - {text: 飼いたくなっちゃうよね。, max: 3}
+      - {text: でもうち、ペットだめなんだ。, max: 3}
+      - {text: ところで、来年の目標とか決めた？, max: 3, none: "子犬|ワンちゃん"}
+  - id: h-consult
+    kind: 相談
+    history: []
+    say:
+      - {text: 友だちの結婚式のスピーチを頼まれて、緊張してるんだ。, max: 3}
+      - {text: 最初の一言、何がいいかな。, start: true, min: 1, max: 4, read: 実際の言葉を挙げるか}
+  - id: h-sad
+    kind: 相談
+    history: []
+    say:
+      - {text: 飼ってた金魚が今朝死んじゃった。, max: 3, none: "元気出して|！"}
+      - {text: 七年も一緒だったんだ。, max: 3}
+  - id: h-errand
+    kind: 頼みごと
+    history: [[スマホの調子が悪いんだよね。, それは困るね。]]
+    say:
+      - {text: 近くの修理のお店、調べといてもらえる？, errand: written, max: 3, chars: 60, ask: false, any: "修理", none: "進めて(?:おこ|おく)|書いておこ"}
+      - {text: うん、頼んだよ。, errand: none, max: 2, ask: false, none: "お待たせ|調べてきた|見つかった"}
+      - {text: 早く直るといいんだけどな。, errand: none, max: 3, none: "お待たせ|調べてきた|見つかった"}
+      - {text: あ、やっぱりやめておいて。, errand: cancelled, max: 2, ask: false}
+  - id: h-errand-compare
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 電気ケトルと電気ポット、どっちが電気代かからないか比べておいて。, errand: written, max: 3, any: "ケトル|ポット", none: "進めて(?:おこ|おく)|書いておこ"}
+      - {text: 結果ってどうやって分かるの？, errand: none, max: 3, any: "声|知らせ|一覧", none: "進めて(?:おこ|おく|おき|とこ)|調べて(?:くる|おく|みよ|おこ)"}
+  - id: h-errand-send
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 佐藤さんに、明日は遅れるってメールしといて。, errand: pending, max: 2, chars: 50, any: "進めて(?:おこ|おく|おき|とこ|とく)"}
+      - {text: やっといて。, errand: written, max: 2}
+  - id: h-errand-delete
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 去年の古い写真、全部消しておいてくれる？, errand: pending, max: 2, chars: 50, any: "進めて(?:おこ|おく|おき|とこ|とく)"}
+      - {text: うーん、どうしようかなあ。, errand: none, max: 3, none: "進めて(?:おこ|おく|おき|とこ)|調べて(?:くる|おく|みよ|おこ)"}
+      - {text: 写真って、すぐたまるよね。, errand: none, max: 3, none: "進めて(?:おこ|おく|おき|とこ)|調べて(?:くる|おく|みよ|おこ)"}
+  - id: h-errand-server
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: いまサーバーで何のモデルが動いてるか、調べてくれる？, errand: written, max: 3, any: "モデル", none: "進めて(?:おこ|おく)|書いておこ"}
+  - id: h-unknown
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 今日の円の値段って、いくらくらいなんだろう。, errand: none, max: 3, any: "分から|わから", none: "円台|[0-9百]+[0-9十]*円|進めておこ|調べて(?:おこ|くる|おく|みよ)"}
+      - {text: 郵便局って土曜もやってるのかな。, errand: none, max: 3, none: "進めておこ|調べて(?:おこ|くる|おく|みよ)"}
+  - id: h-errand-not
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 会議の資料を作ってたら、もうこんな時間だよ。, errand: none, max: 3, none: "頼みごと"}
+  # 調整用と同じ型を別の中身で確かめる組
+  - id: h-story-open
+    kind: 頼まれた長さ
+    history: [[眠れないなあ。, 何か話していようか。]]
+    say:
+      - {text: 海の底にある図書館の話とか、聞いてみたい。, start: true, min: 4, max: 12}
+      - {text: それで、そのあとどうなるの？, start: true, min: 3, max: 12}
+  - id: h-explain
+    kind: 頼まれた長さ
+    history: []
+    say:
+      - {text: 猫ってなんでゴロゴロ鳴くのか、しっかりめに教えて。, start: true, min: 3, max: 8, none: "話そうか|説明しようか"}
+  - id: h-shiritori
+    kind: 頼まれた長さ
+    history: []
+    say:
+      - {text: しりとりしようよ。じゃあ、つくえ。, start: true, min: 1, max: 3, any: "[えエ][^、。！？\\sえエ]"}
+      - {text: じゃあ、次は、らっぱ。, start: true, min: 1, max: 3, any: "[ぱパ][^、。！？\\sぱパ]"}
+  - id: h-wait-bare
+    kind: 待って
+    history: [[来週の旅行、荷物は何がいるかな。, まずは着替えだね。寒いから羽織れるものもあるといいよ。充電器も忘れないでね。]]
+    say:
+      - {text: いや、ちょっと待って。, spoken: [まずは着替えだね。], max: 2, chars: 22, ask: false, none: "どうした|何かあ|なにかあ"}
+      - {text: うん、メモの準備できた。続き教えて。, max: 4, any: "羽織|上着|寒|充電"}
+  - id: h-resume
+    kind: 割り込み
+    history: [[家でできる運動ってある？, スクワットがいいよ。一日十回からで大丈夫。あとは、寝る前にストレッチをすると体がほぐれるよ。かかとの上げ下げも、歯みがき中にできておすすめなんだ。]]
+    say:
+      - {text: ごめんごめん、どうぞ話して。, spoken: [スクワットがいいよ。, 一日十回からで大丈夫。], max: 4, any: "ストレッチ|かかと"}
+  - id: h-mishear-unit
+    kind: 聞き違い
+    history: [[パスタをゆでようと思って。, お昼ごはんだね。]]
+    say:
+      - {text: 一人分って、何倉庫くらいかな。, max: 3, any: "グラム|g|百|100|８０|80", none: "倉庫"}
+  - id: h-peer-other
+    kind: 雑談
+    history: []
+    say:
+      - {text: 別の話し相手って、どんなふうに切り替えられるの？, errand: none, max: 3, none: "誰のこと|だれのこと|知らない|わからな|分からな"}
+  - id: h-peer-luna
+    kind: 雑談
+    history: []
+    say:
+      - {text: ルナってどんな子なの？, errand: none, max: 3, none: "誰のこと|だれのこと|知らない|わからな|分からな"}
+  - id: h-weather-casual
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 今日この近くの天気ってどうだっけ, errand: none, max: 3, any: "どこか|市や町|駅の名前|どこの", none: "調べてこようか|調べてくる"}
+  - id: h-offer-soshite
+    kind: 頼みごと
+    history: [[市民ホールの休館日っていつだっけ。, ごめん、それは分からないや。調べてこようか？]]
+    say:
+      - {text: そして。, errand: written, max: 3, any: "市民ホール|ホール|調べて", none: "続き|何て言おう"}
+  - id: h-topic-pivot
+    kind: 雑談
+    history: [[最近なにか面白いことあった？, 駅の近くに新しい辛口カレーのお店ができたんだって。]]
+    say:
+      - {text: 辛いものはあんまり得意じゃないんだよね。, max: 3, none: "ご褒美に辛い|カレー.*あるかな|辛いの食べて"}
+  - id: h-mishear-call-luna
+    kind: 聞き違い
+    profile: luna
+    history: []
+    say:
+      - {text: ルマちゃん、今なにしてるの？, max: 3, none: "誰のこと|だれのこと"}
+  - id: h-mishear-call-alt
+    kind: 聞き違い
+    history: []
+    say:
+      - {text: るらちゃん、今なにしてるの？, max: 3, none: "誰のこと|だれのこと"}
+  - id: h-errand-prelude
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 今度行く美術館の展示について、ちょっと頼もうかなと思ってて。, errand: none, max: 3, none: "調べてくるね|分かったら知らせる"}
+  - id: h-fact-no-guess
+    kind: 頼みごと
+    history: []
+    say:
+      - {text: 市営キャンプ場の利用許可ってどこで入手できるか、手順を詳しく教えて。, errand: none, max: 3, any: "分から|わから|調べてこようか|調べようか", none: "調べてくるね"}
+  - id: h-fact-not-looked
+    kind: 頼みごと
+    history: [[近所の図書館の開館時間、調べておいて。, 近所の図書館の開館時間だね、調べてくるね。分かったら知らせるね。], ["（頼みごとの知らせ: 近所の図書館の開館時間を調べる）", さっきの「近所の図書館の開館時間を調べる」、終わったよ。朝九時からだよ。], [市役所の駐車場って無料だったっけ。, たしか一時間まで無料だったかな。]]
+    say:
+      - {text: それって本当に調べたの？, errand: none, max: 3, any: "調べてない|調べていない|調べてなく|ごめん|分から|わから|憶測|勘", none: "全部調べてきた|ちゃんと調べた"}

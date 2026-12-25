@@ -1,0 +1,4 @@
+# 同梱の音声合成ワーカーの音声処理 (clip_tidy.py) が使うパッケージ。ワーカーは Irodori-TTS の Python 環境で動く。ここに書くのは、
+# その試験 (server/tests/test_clip_tidy.py) をサーバーの Python でも動かすため。バージョンは、動作を確かめた Irodori-TTS の環境と同じ。
+numpy==2.3.5
+scipy==1.17.0

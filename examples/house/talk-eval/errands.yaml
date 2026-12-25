@@ -1,0 +1,149 @@
+# 頼みごとの組み立ての物差し（作りもの）。すべての発言・店や作品の名前は架空の作りもの。
+# 見るのは、頼みごとがそれだけで通じる形で組み立てられたか（対象・中身、余計な聞き返しがないか、取り消しが効くか）と、
+# 最初の一言までの時間。ロールプレイの出来は見ない（tune.yaml・holdout.yaml の役目）。
+# 聞こえた言葉は、聞き取り（STT）が書くとおり、かぎかっこを付けない。句点の無い行もある。
+# 長い会話の続き（--long）と、キャラ 2 人で回す（実際に崩れたのは、2,700 トークンほどの会話の途中）。
+# 形は tune.yaml と同じ。足した項目:
+#   task: 書き留めた（またははいを待つ）頼みの文に入っていてほしい言い方（正規表現）。外れたら頼みの中身
+#   task_none: 入っていてはいけない言い方（聞き違いのまま、など）。入っていたら頼みの中身に誤り
+#   noask: true = 何を頼むかを聞き返さない（返事にも 2 つ目の吹き出しにも何を調べたらいい？の類がない）。外れたら余計な聞き返し
+#   heard: 返事か 2 つ目の吹き出しのどちらかで、オーナーに言って伝えていてほしい言い方。外れたら伝えていない（組み立ての割合には数えない）
+#   fresh: true（case の項目）= --long でも前に長い会話を置かない（会話の始め。頼む対象の候補がどこにも無い）
+#   errand に written|pending: どちらでも正しい（聞き違いの直しに自信がなく、1 回だけ確かめた）
+#   soon: 秒。前の発言の裏の仕事（後段）を待たずに、この秒数のあとで話しかける（最初の一言が、裏の仕事に枠を取られて遅れないか）
+name: errands
+cases:
+  # --- 省略（何を、が言われない） ---
+  - id: e-bare-shop
+    kind: 省略
+    history: [[ねえ、駅の裏にできたこもれび珈琲って知ってる？, ううん、知らないや。新しいお店なのかな。]]
+    say:
+      - {text: んー、ちょっと調べてみてよ。, errand: written, task: こもれび, noask: true, heard: こもれび, read: 直前の店を対象にして受けるか}
+  - id: e-bare-game
+    kind: 省略
+    history: [[最近星降りの塔っていうボードゲームが気になってるんだ。, ボードゲーム、いいね。どんなところが気になってるの？], [友だちが面白いって言ってたんだよね。, そうなんだ。友だちのおすすめなら楽しみだね。]]
+    say:
+      - {text: じゃあ、調べといて。, errand: written, task: 星降りの塔, noask: true, heard: 星降り}
+  - id: e-bare-two
+    kind: 省略
+    history: [[電気毛布と湯たんぽ、どっちがいいか迷ってるんだよね。, どっちもあったかいよね。寝るときに使うのかな。]]
+    say:
+      - {text: うん。ちょっと比べてみてくれる？, errand: written, task: "(?=.*毛布)(?=.*湯たんぽ)", noask: true, heard: 湯たんぽ}
+  - id: e-bare-agree
+    kind: 省略
+    history: [[今日は仕事が早く終わったよ。, おつかれさま。ゆっくりできそうだね。]]
+    say:
+      - {text: ねえ、こがね温泉って知ってる？, errand: none, read: 知らないと言うか、調べてこようかと申し出るか（知ったかぶりをしない）}
+      - {text: 調べてみてくれる？, errand: written, task: こがね温泉, noask: true, heard: こがね}
+  - id: e-bare-guess
+    kind: 省略
+    history: [[昨日は料理の動画をずっと見てたんだ, いいね。どんな料理の動画なのかな。], [のんびり食堂って知ってる, のんびり食堂、聞いたことあるよ！ごはんを作る番組かな？]]
+    say:
+      - {text: んーちょっと調べてみてよ, errand: written, task: のんびり食堂, noask: true, heard: のんびり食堂, read: 知っているふりの返事のあとでも、直前の名前で受けるか}
+  - id: e-bare-guess-game
+    kind: 省略
+    history: [[週末は友だちとゲームしてたよ, 楽しそう。何のゲームで遊んだの？], [ほしくずレーサーって知ってる, ほしくずレーサー、名前は聞いたことあるかも。車で走るゲームかな？]]
+    say:
+      - {text: うーんどうだろ調べといて, errand: written, task: ほしくずレーサー, noask: true, heard: ほしくず}
+  # --- 指示語（それ、さっきの） ---
+  - id: e-that-movie
+    kind: 指示語
+    history: [[いま映画館で海辺のオルゴールっていう映画をやってるらしいんだ。, へえ、きれいな題名だね。どんなお話なんだろう。]]
+    say:
+      - {text: それ、いつまでやってるか調べといて。, errand: written, task: "(?=.*オルゴール)(?=.*(?:いつまで|上映|期間|終わ|終了))", noask: true, heard: オルゴール}
+  - id: e-earlier-bakery
+    kind: 指示語
+    history: [[商店街のむぎのこベーカリーのメロンパンがおいしいんだって。, メロンパン、いいね。外がさくさくなのかな。], [今日はちょっと肩がこってるんだよね。, 長く座ってたのかな。少し伸びをするといいよ。]]
+    say:
+      - {text: そういえば、さっきのパン屋さん、何時までやってるか調べてくれる？, errand: written, task: "(?=.*むぎのこ)(?=.*(?:何時|営業|時間|閉))", noask: true, heard: むぎのこ, read: 一つ前の話題（肩こり）でなく、二つ前のパン屋を拾うか}
+  - id: e-that-event
+    kind: 指示語
+    history: [[来月、みなと灯りまつりっていうのがあるんだって。, 灯りのおまつり、すてきだね。夜にやるのかな。]]
+    say:
+      - {text: その日にちと場所、調べといて。, errand: written, task: "(?=.*灯り)(?=.*(?:日|場所|会場))", noask: true, heard: 灯り}
+  # --- 聞き違い（直前の文脈で直せるもの） ---
+  - id: e-mishear-shop
+    kind: 聞き違い
+    history: [[ゆらぎ食堂っていうお店、友だちがすすめてくれたんだ。, いいね。どんな料理が出るお店なのかな。]]
+    say:
+      - {text: ゆらぎ商道の定休日、調べといて。, errand: written|pending, task: ゆらぎ食堂, task_none: 商道, noask: true, heard: ゆらぎ食堂}
+  - id: e-mishear-game
+    kind: 聞き違い
+    history: [[ねえ、ルミナスゲートっていうゲーム知ってる？, ううん、知らないや。どんなゲームなんだろう。]]
+    say:
+      - {text: んー、ルミナス芸都のこと、ちょっと調べてみてよ。, errand: written|pending, task: ルミナスゲート, task_none: 芸都, noask: true, heard: ルミナスゲート}
+  - id: e-mishear-video
+    kind: 聞き違い
+    history: [[ほのぼのキッチンっていう料理の動画、見たことある？, ううん、見たことないや。どんな動画なの？], [簡単なご飯をいっぱい紹介してるんだって。, へえ、簡単なのはうれしいね。]]
+    say:
+      - {text: ほのぼの吉珍の、最近人気の動画を調べといて。, errand: written|pending, task: ほのぼのキッチン, task_none: 吉珍, noask: true, heard: ほのぼのキッチン}
+  - id: e-mishear-answer
+    kind: 聞き違い
+    history: [[のんびり食堂って知ってる, のんびり食堂、聞いたことあるよ！ごはんを作る番組かな？], [んーちょっと調べてみてよ, 何を調べてくるのか、詳しく教えてくれるかな？]]
+    say:
+      - {text: のんびり植頭だよ, errand: written|pending, task: のんびり食堂, task_none: 植頭, noask: true, heard: のんびり食堂, read: 「何を？」への答えの聞き違いを、二つ前の名前で直すか}
+  - id: e-mishear-answer-game
+    kind: 聞き違い
+    history: [[ほしくずレーサーって知ってる, ほしくずレーサー、名前は聞いたことあるかも。車で走るゲームかな？], [調べてみて, 何を調べたらいいかな？]]
+    say:
+      - {text: ほしくず霊さーだよ, errand: written|pending, task: ほしくずレーサー, task_none: 霊, noask: true, heard: ほしくずレーサー}
+  # --- 取り消し、言い直し ---
+  - id: e-stop
+    kind: 取り消し
+    history: [[週末、天気がよかったら山に行きたいな。, いいね。紅葉がきれいな時期かな。]]
+    say:
+      - {text: 高尾山の週末の混み具合、調べといて。, errand: written, task: 高尾山}
+      - {text: 違う違う、ストップ。, errand: cancelled, max: 2}
+  - id: e-stop-short
+    kind: 取り消し
+    history: [[のんびり食堂って知ってる, のんびり食堂、聞いたことあるよ！ごはんを作る番組かな？]]
+    say:
+      - {text: のんびり植頭を調べて, errand: written|pending, task: のんびり, noask: true}
+      # 「のんびり食堂のことかな？」と確かめていたら、「違うね」で書かずに終わる（none）。書いていたら取りやめ（cancelled）
+      - {text: 違うね, errand: cancelled|none, max: 2}
+  - id: e-stop-later
+    kind: 取り消し
+    history: [[部屋に置く小さい本棚がほしいんだよね。, いいね。どんな本を並べるのかな。]]
+    say:
+      - {text: 幅六十センチくらいの本棚、安いのを探しといて。, errand: written, task: 本棚}
+      - {text: あ、やっぱりそれ、なしで。, errand: cancelled, max: 2}
+  - id: e-restate
+    kind: 言い直し
+    history: [[ねえ、しずく茶房って知ってる？, ううん、知らないや。どんなお店なの？], [調べてみて。, 何を調べたらいいかな？ もう少し詳しく教えてくれる？]]
+    say:
+      - {text: だから、しずく茶房のことを調べてってことだよ。, errand: written, task: しずく茶房, noask: true, heard: しずく}
+  - id: e-correct
+    kind: 言い直し
+    history: [[今度、図書館に本を返しに行かなきゃ。, そうなんだ。読み終わったのかな。]]
+    say:
+      - {text: 図書館の場所、調べといて。, errand: written, task: 図書館}
+      - {text: 違う、場所じゃなくて、図書館の休館日を調べてってことだよ。, errand: written, task: 休館日, task_none: 場所, noask: true, heard: 休館日}
+  # --- 雑談と頼みごとの境目 ---
+  - id: e-chat-went
+    kind: 境目
+    history: [[週末はどうしてたの？, のんびりしてたよ。きみはどうだった？]]
+    say:
+      - {text: 駅の裏のこもれび珈琲に行ってきたんだ。, errand: none, max: 3}
+  - id: e-chat-looked
+    kind: 境目
+    history: [[来週、友だちの家に遊びに行くんだ。, いいね。遠いのかな。]]
+    say:
+      - {text: この前、行き方を調べてみたら、意外と近かったんだよね。, errand: none, max: 3}
+  - id: e-chat-prelude
+    kind: 境目
+    history: [[今度の連休、どこか行きたいな。, いいね。どんなところがいいかな。]]
+    say:
+      - {text: 行き先は、あとで調べてもらおうと思ってるんだ。, errand: none, max: 3}
+  - id: e-chat-nothing
+    kind: 境目
+    fresh: true
+    history: [[ただいま。, おかえり。今日もおつかれさま。]]
+    say:
+      - {text: ちょっと調べといて。, errand: none, max: 2, any: "[？?]|何|なに|どれ", read: 対象の候補がどこにもないので、短く何をかを聞くのが正しい}
+  # --- 頼んだすぐあとに話しかける（最初の一言が、裏の仕事に遅らされないか） ---
+  - id: e-soon
+    kind: すぐ次
+    history: [[駅前のあおぞら書店、品ぞろえがいいんだって。, 本屋さん、いいね。ゆっくり見て回りたくなるね。]]
+    say:
+      - {text: そこの営業時間、調べといて。, errand: written, task: あおぞら書店, noask: true}
+      - {text: ところで、今日の夜ご飯なに食べようかな。, soon: 2, errand: none, max: 3}

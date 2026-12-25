@@ -1,0 +1,1448 @@
+{
+ "contract": "hearthside-api",
+ "version": 1,
+ "base": "/api/v1",
+ "about": "hearthside の API v1 の仕様。パスとメソッド、権限、送る値、返す値、イベントの種類をまとめている。サーバー（server/tests/layers/test_contract.py）とクライアント（clients/desktop/test/contract.test.mjs、Web の画面）が、このファイルと一致するかを試験で確かめる。以前のパス（legacy）は、前の版のクライアントと Web の画面のために残している。",
+ "roles": {
+  "scopes": "どれか 1 つのスコープを持つクライアントが呼べる（管理画面は全部のスコープを持つ）。generate: Web の画面と鍵つきの利用者、companion: 常駐の端末（Windows アプリ）、tasks: 依頼を実行する側",
+  "owner": "only: 管理画面だけ（トークンは範囲があっても 403）。part: 一部の項目だけが管理画面向け",
+  "body": "JSON の送る値。名前: 型（? が付く物は省ける）。\"audio\" は録音そのもの。\"file\" はファイルそのもの（依頼の結果に置く物）",
+  "used_by": "legacy-client: 前の版のクライアント（前の道を呼ぶ）、page: Web の画面、worker: 依頼を実行する側（hearthside.worker）、script: scripts/companion_talk.py。via: url は、返事が渡した道をそのまま GET する（道を作らない）",
+  "mark": "answers: 管理画面でなくても、スコープ answers を持つトークンは呼べる。answers はどの役割にも含まれない。オーナーの端末のトークンにだけ付ける"
+ },
+ "routes": [
+  {
+   "id": "conversation.view",
+   "area": "conversation",
+   "method": "GET",
+   "path": "/api/v1/conversation",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "会話の状態（止まっている・準備中・できた・失敗）、いまのキャラクター、GPU を使用中のプログラム、覚えていること、これまでの会話。",
+   "returns": {
+    "json": [
+     "state",
+     "detail",
+     "error",
+     "model",
+     "with_llm",
+     "waiting_for_gpu",
+     "character",
+     "profile",
+     "characters",
+     "character_file",
+     "holder",
+     "ready_info",
+     "idle_stop_at",
+     "someone_waits",
+     "gpu_guard",
+     "can_preempt",
+     "summarizing",
+     "stt",
+     "mic_url",
+     "reactions",
+     "vad",
+     "gaps_ms",
+     "memory",
+     "log",
+     "voice"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.start",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/start",
+   "scopes": [
+    "generate"
+   ],
+   "status": 202,
+   "purpose": "GPU を確保し、LLM と声を載せて会話を始める。できるまで GET /api/v1/conversation で見る。ほかの処理が GPU を使っていれば 409 gpu_busy（error.holder に使用中のプログラム）、サーバーのほかの処理が使っていれば 409 portal_busy（wait_for_gpu と preempt は管理画面だけ）。",
+   "body": {
+    "llm": "bool?",
+    "wait_for_gpu": "bool?",
+    "preempt": "bool?"
+   },
+   "returns": {
+    "json": [
+     "state",
+     "detail",
+     "error",
+     "model",
+     "with_llm",
+     "waiting_for_gpu",
+     "character",
+     "profile",
+     "characters",
+     "character_file",
+     "holder",
+     "ready_info",
+     "idle_stop_at",
+     "someone_waits",
+     "gpu_guard",
+     "can_preempt",
+     "summarizing",
+     "stt",
+     "mic_url",
+     "reactions",
+     "vad",
+     "gaps_ms",
+     "memory",
+     "log",
+     "voice"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/start",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.stop",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/stop",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "GPU を返し、LLM を降ろす。会話は残る。",
+   "returns": {
+    "json": [
+     "state",
+     "detail",
+     "error",
+     "model",
+     "with_llm",
+     "waiting_for_gpu",
+     "character",
+     "profile",
+     "characters",
+     "character_file",
+     "holder",
+     "ready_info",
+     "idle_stop_at",
+     "someone_waits",
+     "gpu_guard",
+     "can_preempt",
+     "summarizing",
+     "stt",
+     "mic_url",
+     "reactions",
+     "vad",
+     "gaps_ms",
+     "memory",
+     "log",
+     "voice"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/stop",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.reset",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/reset",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "新しい会話を始める（これまでの要約と履歴は別に取っておく）。",
+   "returns": {
+    "json": [
+     "state",
+     "detail",
+     "error",
+     "model",
+     "with_llm",
+     "waiting_for_gpu",
+     "character",
+     "profile",
+     "characters",
+     "character_file",
+     "holder",
+     "ready_info",
+     "idle_stop_at",
+     "someone_waits",
+     "gpu_guard",
+     "can_preempt",
+     "summarizing",
+     "stt",
+     "mic_url",
+     "reactions",
+     "vad",
+     "gaps_ms",
+     "memory",
+     "log",
+     "voice"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/reset",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.chat",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/chat",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "1 つ話しかけ、返事を出来事（SSE）で受ける。",
+   "body": {
+    "text": "str",
+    "voice": "bool?",
+    "spoken": "[str]?",
+    "replaces": "str?"
+   },
+   "returns": {
+    "sse": "conversation"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/chat",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.talk",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/talk",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "1 つの発話の録音を送ると、聞き取りから返事までを出来事（SSE）で受ける。",
+   "query": {
+    "to": "chat|relay|speak?",
+    "playing": "bool?",
+    "other_sound": "bool?",
+    "alike": "float?"
+   },
+   "body": "audio",
+   "returns": {
+    "sse": "conversation"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/talk",
+     "used_by": [
+      "script"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.listen",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/listen",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "録音を文字にする（文字は残さず、録音は変換の間だけ置く）。送るかどうかは、返った action で決める。",
+   "query": {
+    "playing": "bool?",
+    "early": "bool?",
+    "peek": "bool?",
+    "other_sound": "bool?",
+    "alike": "float?"
+   },
+   "body": "audio",
+   "returns": {
+    "json": [
+     "text",
+     "ok",
+     "reason",
+     "message",
+     "action",
+     "ending",
+     "intent",
+     "react",
+     "audio_s",
+     "stt_s"
+    ],
+    "note": "peek のときは intent だけ。ほかの鍵は、ある物だけ付く"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/listen",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.heard",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/heard",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "音声認識がクライアントにあるとき（部品 at = \"client\"）: クライアントが文字にした 1 発話を送る。/listen と同じ見分け（名前の書き直し、聞き間違い、相づち、自分の声、読み上げへの割り込み、聞き返し）をして同じ形で返す。文字は残さない。",
+   "body": {
+    "text": "str",
+    "seconds": "float",
+    "playing": "bool?",
+    "other_sound": "bool?",
+    "alike": "float?",
+    "level_db": "float?",
+    "speech_s": "float?"
+   },
+   "returns": {
+    "json": [
+     "text",
+     "ok",
+     "reason",
+     "message",
+     "action",
+     "ending",
+     "intent",
+     "react",
+     "audio_s"
+    ],
+    "note": "seconds が 0.2 未満は 400 too_short"
+   },
+   "legacy": []
+  },
+  {
+   "id": "conversation.speak",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/speak",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "外で書かれた文を、キャラクターの声で読む（会話には足さない）。出来事（SSE）で音を受ける。",
+   "body": {
+    "text": "str",
+    "file": "m4a|mp3|ogg|wav?"
+   },
+   "returns": {
+    "sse": "conversation"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/speak",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.reacted",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/reacted",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "listen が出した「うん。」を鳴らした（鳴らせなかった理由）ことを知らせる。",
+   "body": {
+    "text": "str",
+    "skipped": "late|off|paused|failed?"
+   },
+   "returns": {
+    "json": [
+     "ok"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/reacted",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.over",
+   "area": "conversation",
+   "method": "POST",
+   "path": "/api/v1/conversation/over",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "読み上げに被せて話し始めた。どこまで読んだか（null: 何でもなかった）を知らせる。",
+   "body": {
+    "spoken": "[str]?"
+   },
+   "returns": {
+    "json": [
+     "ok"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/over",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conversation.audio",
+   "area": "conversation",
+   "method": "GET",
+   "path": "/api/v1/conversation/audio/{name}",
+   "scopes": [
+    "generate",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "返事の 1 文の音（audio の出来事の url）。",
+   "returns": {
+    "audio": "wav|m4a|mp3|ogg"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/audio/{name}",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ],
+     "via": "url"
+    }
+   ]
+  },
+  {
+   "id": "device.view",
+   "area": "device",
+   "method": "GET",
+   "path": "/api/v1/device",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "常駐の端末が始まるときに読む物: 名前、呼びかけの名前、声の切り方、文の間、作り置きの声、いまの設定（GET /api/v1/settings と同じ）、キャラクターの一覧、このトークンで確かめに答えられるか（answers）。",
+   "returns": {
+    "json": [
+     "name",
+     "state",
+     "vad",
+     "gaps_ms",
+     "names",
+     "profile",
+     "characters",
+     "follow_seconds",
+     "idle_minutes",
+     "reactions",
+     "limits",
+     "clips",
+     "answers"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk",
+     "used_by": [
+      "legacy-client"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "device.wake",
+   "area": "device",
+   "method": "POST",
+   "path": "/api/v1/device/wake",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "待っている間の 1 発話が、呼びかけ（「ねえ、ルナ」）か。呼びかけでなければ何も残さず {wake: false}。",
+   "query": {
+    "early": "bool?",
+    "called": "bool?"
+   },
+   "body": "audio",
+   "returns": {
+    "json": [
+     "wake"
+    ],
+    "note": "wake が true のとき rest と ending が付く"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/wake",
+     "used_by": [
+      "legacy-client"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "device.heard",
+   "area": "device",
+   "method": "POST",
+   "path": "/api/v1/device/heard",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "音声認識がクライアントにあるときの /device/wake: クライアントが文字にした 1 発話が呼びかけか。同じ形で返し、何も残さない。",
+   "body": {
+    "text": "str",
+    "seconds": "float",
+    "called": "bool?"
+   },
+   "returns": {
+    "json": [
+     "wake"
+    ],
+    "note": "wake が true のとき rest と ending が付く"
+   },
+   "legacy": []
+  },
+  {
+   "id": "device.parts",
+   "area": "device",
+   "method": "POST",
+   "path": "/api/v1/device/parts",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "このクライアントが自分で動かす部品（[parts] の at = \"client\" の音声認識か音声合成）の名前を、つなぐたびに全部伝える（[] でなし）。役割の並びでそれが先に来る役割は、このクライアントが自分でする（at_client）。音声認識なら録音でなく文字を /conversation/heard と /device/heard へ送る。サーバーが再起動するまで覚える。400 bad_parts（表にない名前）。",
+   "body": {
+    "parts": "list[str]"
+   },
+   "returns": {
+    "json": [
+     "parts",
+     "at_client"
+    ],
+    "note": "音声認識がこのクライアントにあるときは ears（端末の音声認識に毎回渡す物: rate、language、options、hint_as、pad_s、prompt、keywords。キャラの名前と言葉なので、キャラを替えたら伝え直す）が付く"
+   },
+   "legacy": []
+  },
+  {
+   "id": "device.summon",
+   "area": "device",
+   "method": "POST",
+   "path": "/api/v1/device/summon",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "呼ばれた。GPU が空いていれば会話を起こし、GPU なしで答えられること（時刻、タイマー）はその場で答える。動いている仕事は止めない。",
+   "body": {
+    "text": "str?"
+   },
+   "returns": {
+    "json": [
+     "state",
+     "say",
+     "answer",
+     "message"
+    ],
+    "note": "busy のとき reason も付く"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/summon",
+     "used_by": [
+      "legacy-client"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "device.rest",
+   "area": "device",
+   "method": "POST",
+   "path": "/api/v1/device/rest",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "端末で誰も聞いていない。会話は数分で（now: すぐ）降ろされる。",
+   "body": {
+    "now": "bool?"
+   },
+   "returns": {
+    "json": [
+     "rested"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/rest",
+     "used_by": [
+      "legacy-client"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "device.clip",
+   "area": "device",
+   "method": "GET",
+   "path": "/api/v1/device/clips/{name}",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "作り置きの声（device.view の clips）。",
+   "returns": {
+    "audio": "wav"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/clips/{name}",
+     "used_by": [
+      "legacy-client"
+     ],
+     "via": "url"
+    }
+   ]
+  },
+  {
+   "id": "events.stream",
+   "area": "events",
+   "method": "GET",
+   "path": "/api/v1/events",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "サーバーから端末への知らせの流れ（SSE）。始めに全部、あとは変わったときだけ。15 秒ごとに生きている印。",
+   "returns": {
+    "sse": "device"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/events",
+     "used_by": [
+      "legacy-client"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "parts.view",
+   "area": "parts",
+   "method": "GET",
+   "path": "/api/v1/parts",
+   "scopes": [
+    "companion",
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "部品の表（それぞれの部品の種類・エンジン・置き場所・GPU を借りるか）、役割ごとの使い分けと選ばれている部品、切り替え用の組み合わせ（presets。[use] に書いた組み合わせは home）といま使っている組み合わせ（preset）、落ちたと見た部品、最後の切り替えの一言（note）。呼んだクライアントが自分で受け持つ役割（at_client。POST /api/v1/device/parts）。",
+   "returns": {
+    "json": [
+     "parts",
+     "use",
+     "chosen",
+     "presets",
+     "preset",
+     "down",
+     "written",
+     "gpu",
+     "note",
+     "at_client"
+    ]
+   },
+   "legacy": []
+  },
+  {
+   "id": "parts.use",
+   "area": "parts",
+   "method": "PUT",
+   "path": "/api/v1/parts/use",
+   "scopes": [
+    "companion",
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "役割を別の部品に替える（組み合わせの名前か、役割ごとの並び）。音声認識は次の発話から、LLM と音声合成は次の返事から。新しい部品を先に用意してから移す。400 bad_use（使い分けはそのまま）、409 part_failed（前の部品で続ける）。",
+   "body": {
+    "preset": "str?",
+    "use": "object?"
+   },
+   "returns": {
+    "json": [
+     "parts",
+     "use",
+     "chosen",
+     "note",
+     "at_client"
+    ]
+   },
+   "legacy": []
+  },
+  {
+   "id": "errands.list",
+   "area": "errands",
+   "method": "GET",
+   "path": "/api/v1/errands",
+   "scopes": [
+    "tasks"
+   ],
+   "status": 200,
+   "purpose": "依頼の一覧（新しい順）と、伝える知らせの数。管理画面以外が読むと、依頼を実行する側として数える（worker=false で数えない）。",
+   "query": {
+    "state": "written|running|asking|handed|done|failed|cancelled?",
+    "worker": "bool?"
+   },
+   "returns": {
+    "json": [
+     "errands",
+     "waiting",
+     "worker"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands",
+     "used_by": [
+      "page",
+      "worker"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "errands.update",
+   "area": "errands",
+   "method": "POST",
+   "path": "/api/v1/errands/{tid}",
+   "scopes": [
+    "tasks"
+   ],
+   "status": 200,
+   "purpose": "実行する側の書き戻し: running（取った。claim が返る）、done・failed（要点と結果）、asking（オーナーの答えを待つ。ask_kind light は取り返しのつく軽い確かめで、声の「うん」「やめとく」でも答えられる。既定は重い確かめで、画面だけ）、handed。管理画面は cancelled。",
+   "body": {
+    "state": "running|asking|handed|done|failed|cancelled",
+    "claim": "str?",
+    "ask": "str?",
+    "ask_kind": "light|heavy?",
+    "summary": "str?",
+    "result": "str?"
+   },
+   "returns": {
+    "json": [
+     "id",
+     "state",
+     "text"
+    ],
+    "note": "依頼の 1 件。ほかの鍵もある"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands/{tid}",
+     "used_by": [
+      "page",
+      "worker"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "errands.file_put",
+   "area": "errands",
+   "method": "POST",
+   "path": "/api/v1/errands/{tid}/files",
+   "scopes": [
+    "tasks"
+   ],
+   "status": 200,
+   "purpose": "実行する側が作った物を、結果と一緒に置く（本文がファイルそのもの。1 件に 10 個、1 個 20 MB まで）。画像（png・jpg・gif・webp）、pdf、文（txt・md・csv）で、名前と中身が合う物だけ。claim を持つ側が、running か handed の間だけ。done の前に置く。",
+   "query": {
+    "name": "str",
+    "claim": "str"
+   },
+   "body": "file",
+   "returns": {
+    "json": [
+     "n",
+     "name",
+     "type",
+     "size",
+     "url"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands/{tid}/files",
+     "used_by": [
+      "worker"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "errands.file",
+   "area": "errands",
+   "method": "GET",
+   "path": "/api/v1/errands/{tid}/files/{n}",
+   "scopes": [
+    "tasks",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "依頼に置かれたファイル（一覧の各件の files の url）。",
+   "returns": {
+    "file": "png|jpg|gif|webp|pdf|txt|md|csv"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands/{tid}/files/{n}",
+     "used_by": [],
+     "via": "url"
+    }
+   ]
+  },
+  {
+   "id": "errands.answer",
+   "area": "errands",
+   "method": "POST",
+   "path": "/api/v1/errands/{tid}/answer",
+   "scopes": [
+    "tasks",
+    "companion"
+   ],
+   "owner": "only",
+   "mark": "answers",
+   "status": 200,
+   "purpose": "依頼の確かめ（asking）への、オーナーの「はい」「中止」。管理画面か、answers の権限があるトークン（オーナーの Windows アプリ）。重い確かめは声では答えない（軽い確かめ ask_kind light だけ、伝えたあとの声の答えをサーバーが受ける）。ask_id が今の確かめと違えば 409。",
+   "body": {
+    "ask_id": "str",
+    "yes": "bool"
+   },
+   "returns": {
+    "json": [
+     "id",
+     "state",
+     "text"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands/{tid}/answer",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "errands.remove",
+   "area": "errands",
+   "method": "DELETE",
+   "path": "/api/v1/errands/{tid}",
+   "scopes": [
+    "tasks"
+   ],
+   "owner": "only",
+   "status": 200,
+   "purpose": "依頼を一覧から外す。管理画面だけ。",
+   "returns": {
+    "json": [
+     "ok"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands/{tid}",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "errands.tell",
+   "area": "errands",
+   "method": "POST",
+   "path": "/api/v1/errands/news/tell",
+   "scopes": [
+    "tasks",
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "知らせのうち一番古い物を、キャラクターの 1 回の発話として読む。依頼を受けた直後の言い直し（後段の 2 つ目の吹き出し。events の news の items で state が say）が先、次に終わった（失敗した）依頼。出来事は conversation.chat と同じ。",
+   "returns": {
+    "sse": "conversation"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/errands/news/tell",
+     "used_by": [
+      "legacy-client",
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "memory.record",
+   "area": "memory",
+   "method": "GET",
+   "path": "/api/v1/memory/record",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "会話と依頼の記録（新しい順に limit 件、before より前）。管理画面と、オーナーの PC の端末が読む。",
+   "query": {
+    "before": "float?",
+    "limit": "int?"
+   },
+   "returns": {
+    "json": [
+     "name",
+     "character",
+     "turns",
+     "more"
+    ],
+    "optional": [
+     "errands"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/record",
+     "used_by": [
+      "legacy-client"
+     ]
+    },
+    {
+     "path": "/api/v1/companion/record",
+     "used_by": [
+      "page"
+     ],
+     "scopes": [
+      "generate"
+     ],
+     "owner": "only",
+     "reply": "same",
+     "note": "管理画面だけ（トークンは 403）。返事は同じ"
+    }
+   ]
+  },
+  {
+   "id": "memory.clear",
+   "area": "memory",
+   "method": "POST",
+   "path": "/api/v1/memory/record/clear",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "いまのキャラクターとの会話の記録をリセットする（端末が「はい」を確かめてから呼ぶ）。画面の吹き出しも、モデルに渡す会話（最近の往復と要約）も空から始まる。前の記録は消さず保管する（memory.kept で見て、memory.restore で戻せる）。ほかのキャラクターの会話、キャラのファイル（SOUL.md・MEMORY.md）、依頼には触れない。profile がいまのキャラクターでなければ 409。",
+   "body": {
+    "profile": "str"
+   },
+   "returns": {
+    "json": [
+     "character",
+     "profile",
+     "kept"
+    ]
+   },
+   "legacy": []
+  },
+  {
+   "id": "memory.kept",
+   "area": "memory",
+   "method": "GET",
+   "path": "/api/v1/memory/kept",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "いまのキャラクターの、保管した会話の記録の一覧（新しい順）。いつ移したかと往復の数だけで、話した中身は返さない。",
+   "returns": {
+    "json": [
+     "character",
+     "profile",
+     "name",
+     "kept"
+    ]
+   },
+   "legacy": []
+  },
+  {
+   "id": "memory.restore",
+   "area": "memory",
+   "method": "POST",
+   "path": "/api/v1/memory/kept/{kid}/restore",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "保管した会話の記録を、いまの会話に戻す。いまの記録は、入れ替わりに保管する（どちらも消えない）。profile がいまのキャラクターでなければ 409、保管した記録がなければ 404。",
+   "body": {
+    "profile": "str"
+   },
+   "returns": {
+    "json": [
+     "character",
+     "profile",
+     "restored",
+     "kept"
+    ]
+   },
+   "legacy": []
+  },
+  {
+   "id": "characters.list",
+   "area": "characters",
+   "method": "GET",
+   "path": "/api/v1/characters",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "使えるキャラクターと、いまのキャラクター。",
+   "returns": {
+    "json": [
+     "profile",
+     "characters"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/characters",
+     "used_by": []
+    }
+   ]
+  },
+  {
+   "id": "characters.choose",
+   "area": "characters",
+   "method": "PUT",
+   "path": "/api/v1/character",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "キャラクターを選ぶ（再起動しても残る）。会話の途中なら、次の返事から。",
+   "body": {
+    "profile": "str"
+   },
+   "returns": {
+    "json": [
+     "profile",
+     "applied",
+     "characters"
+    ]
+   },
+   "legacy": [
+    {
+     "method": "PUT",
+     "path": "/api/v1/companion/desk/character",
+     "used_by": [
+      "legacy-client"
+     ],
+     "reply": "characters は profile と name だけ（前の返事のまま）"
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/companion/character",
+     "used_by": [
+      "page"
+     ],
+     "scopes": [
+      "generate"
+     ],
+     "reply": "same",
+     "note": "generate かつ private_voices の権限があるトークンだけ。返事は同じ"
+    }
+   ]
+  },
+  {
+   "id": "voices.list",
+   "area": "characters",
+   "method": "GET",
+   "path": "/api/v1/voices",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "使える声（キャラクターの声、保存した声、外の声）と、いまの声。保存した非公開の声は private_voices の権限があるトークンだけ。",
+   "returns": {
+    "json": [
+     "current",
+     "voices"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/voices",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "voices.choose",
+   "area": "characters",
+   "method": "PUT",
+   "path": "/api/v1/voice",
+   "scopes": [
+    "generate"
+   ],
+   "status": 200,
+   "purpose": "声を選ぶ（再起動しても残る）。次の文から。private_voices の権限があるトークンだけ。",
+   "body": {
+    "name": "str?"
+   },
+   "returns": {
+    "json": [
+     "name",
+     "used",
+     "missing"
+    ]
+   },
+   "legacy": [
+    {
+     "method": "POST",
+     "path": "/api/v1/companion/voice",
+     "used_by": [
+      "page"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "settings.view",
+   "area": "settings",
+   "method": "GET",
+   "path": "/api/v1/settings",
+   "scopes": [
+    "companion"
+   ],
+   "owner": "part",
+   "status": 200,
+   "purpose": "サーバーが持つ設定（どの端末でも同じ）: 呼びかけなしで続けて聞く秒数、会話を降ろすまでの分、応答前の相づち、その範囲、天気の場所（管理画面だけ。ほかは null）。",
+   "returns": {
+    "json": [
+     "follow_seconds",
+     "idle_minutes",
+     "reactions",
+     "limits",
+     "place"
+    ]
+   },
+   "legacy": []
+  },
+  {
+   "id": "settings.change",
+   "area": "settings",
+   "method": "PUT",
+   "path": "/api/v1/settings",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "設定を変える（書かなかった物は変えない。範囲の外は断る）。サーバーに残り、ほかの端末と画面が読める。",
+   "body": {
+    "follow_seconds": "int?",
+    "idle_minutes": "int?",
+    "reactions": "bool?"
+   },
+   "returns": {
+    "json": [
+     "follow_seconds",
+     "idle_minutes",
+     "reactions",
+     "limits"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/times",
+     "used_by": [
+      "legacy-client"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "settings.place",
+   "area": "settings",
+   "method": "PUT",
+   "path": "/api/v1/settings/place",
+   "scopes": [
+    "companion"
+   ],
+   "owner": "only",
+   "status": 200,
+   "purpose": "天気の場所（日本の市区町村。\"\" で消す）。管理画面だけ。",
+   "body": {
+    "place": "str?"
+   },
+   "returns": {
+    "json": [
+     "place",
+     "home",
+     "source",
+     "timers"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/quick/place",
+     "used_by": [
+      "page"
+     ],
+     "scopes": [
+      "generate"
+     ],
+     "owner": "only",
+     "reply": "same",
+     "note": "返事は同じ"
+    }
+   ]
+  },
+  {
+   "id": "timers.view",
+   "area": "timers",
+   "method": "GET",
+   "path": "/api/v1/timers",
+   "scopes": [
+    "companion"
+   ],
+   "owner": "part",
+   "status": 200,
+   "purpose": "動いているタイマー（端末が left 秒のあとに鳴らし、rung を知らせる。missed: 誰も間に合わなかった）と、天気の出どころ。天気の場所は管理画面だけ。",
+   "returns": {
+    "json": [
+     "place",
+     "home",
+     "source",
+     "timers"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/quick",
+     "used_by": [
+      "page"
+     ],
+     "scopes": [
+      "generate"
+     ],
+     "owner": "part",
+     "reply": "same",
+     "note": "返事は同じ"
+    }
+   ]
+  },
+  {
+   "id": "timers.end",
+   "area": "timers",
+   "method": "POST",
+   "path": "/api/v1/timers/{tid}",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "端末が鳴らした（鳴らせず過ぎた）、またはオーナーがやめた。",
+   "body": {
+    "state": "rung|cancelled"
+   },
+   "returns": {
+    "json": [
+     "ok"
+    ]
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/timers/{tid}",
+     "used_by": [
+      "legacy-client"
+     ]
+    },
+    {
+     "path": "/api/v1/companion/timers/{tid}",
+     "used_by": [
+      "page"
+     ],
+     "scopes": [
+      "generate"
+     ],
+     "reply": "same",
+     "note": "返事は同じ"
+    }
+   ]
+  },
+  {
+   "id": "timers.audio",
+   "area": "timers",
+   "method": "GET",
+   "path": "/api/v1/timers/{tid}/audio",
+   "scopes": [
+    "companion"
+   ],
+   "status": 200,
+   "purpose": "鳴らす言葉の声（保存した非公開の声を持たない端末には出さない）。",
+   "returns": {
+    "audio": "wav"
+   },
+   "legacy": [
+    {
+     "path": "/api/v1/companion/desk/timers/{tid}/audio",
+     "used_by": [
+      "legacy-client"
+     ],
+     "via": "url"
+    },
+    {
+     "path": "/api/v1/companion/timers/{tid}/audio",
+     "used_by": [],
+     "scopes": [
+      "generate"
+     ],
+     "reply": "same",
+     "note": "返事は同じ"
+    }
+   ]
+  }
+ ],
+ "streams": {
+  "conversation": {
+   "note": "POST の返事の text/event-stream。data: に JSON 1 つ。終わると流れが閉じる。audio と file の url は /api/v1/ からの道で、渡された物をそのまま GET する（作らない。前の道の形で渡ることがあり、どちらの道でも読める）。",
+   "events": {
+    "heard": [
+     "text",
+     "ok",
+     "reason",
+     "action",
+     "intent"
+    ],
+    "relay": [
+     "id",
+     "state"
+    ],
+    "delta": [
+     "text"
+    ],
+    "sentence": [
+     "i",
+     "text",
+     "spoken"
+    ],
+    "audio": [
+     "i",
+     "url",
+     "seconds"
+    ],
+    "file": [
+     "url"
+    ],
+    "done": [
+     "reply",
+     "stats"
+    ],
+    "summarizing": [
+     "messages"
+    ],
+    "summary": [
+     "summary",
+     "folded",
+     "seconds"
+    ],
+    "summary_stopped": [
+     "seconds"
+    ],
+    "summary_error": [
+     "message"
+    ],
+    "tts_error": [
+     "i",
+     "message"
+    ],
+    "error": [
+     "code",
+     "message"
+    ]
+   }
+  },
+  "device": {
+   "note": "GET /api/v1/events。始めに種類ごとに 1 つ、あとは変わった種類だけ。どれにも now（時刻）が付く。",
+   "events": {
+    "state": [
+     "state",
+     "detail",
+     "error",
+     "code"
+    ],
+    "news": [
+     "items"
+    ],
+    "character": [
+     "name",
+     "names",
+     "profile",
+     "characters"
+    ],
+    "timers": [
+     "timers"
+    ],
+    "gpu": [
+     "busy",
+     "message"
+    ]
+   }
+  }
+ }
+}

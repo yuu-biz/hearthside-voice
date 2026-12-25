@@ -1,0 +1,31 @@
+# hearthside serve の設定の見本 (docs/serve.md)。~/.config/hearthside/config.toml にコピーして、自分の環境に合わせる。
+# トークンやパスワードはここに書かない (hearthside token add が、別のファイルにハッシュだけを保存する)。
+
+[server]
+listen = "127.0.0.1:8395"            # このマシンの中だけ。ほかのマシンから使うなら、前段にリバースプロキシ (tailscale serve など) を置く
+data = "~/.local/share/hearthside"   # 会話、要約、依頼、トークンの保存先
+profiles = "../house/profiles"       # キャラクターのフォルダー (この見本では examples/house/profiles)
+
+[llm]
+url = "http://127.0.0.1:8080"        # OpenAI 互換の LLM サーバー (/v1 の手前まで)。llama-server、Ollama (:11434) など
+load_timeout_seconds = 30
+
+[voice]
+# 音声合成 (TTS)。同梱の Irodori-TTS 用ワーカーなら、Irodori-TTS の環境の python で {TTS} を動かす
+# worker = ["/opt/irodori/.venv/bin/python", "{TTS}"]
+# 試しに無音で: worker = ["{python}", "-m", "hearthside.testing.fake_companion_tts"]
+
+[ears]
+# 音声認識 (STT)。worker を書かないと、[companion] の stt_exe と stt_model (speech.cpp) を使う
+# 試しにダミーで (決まった文を返す): worker = ["{python}", "-m", "hearthside.testing.fake_stt_worker"]
+# worker = ["/opt/speech/speech", "worker", "qwen3-asr-1.7b", "--device", "cpu"]
+
+[companion]                          # 会話エンジン
+profile = "luna"                     # 最初に使うキャラクター (profiles の中のフォルダー名)
+model = "example-chat-model"              # LLM サーバーでのモデル名 (/v1/models の id)
+prime = false                        # llama-server 用の先読み。ほかのサーバーでは false
+first_alone = false                  # assistant メッセージの続きを生成できないサーバーでは false
+# stt_exe = "/絶対パス/speech"        # hearthside models fetch が最後に表示する値を書く (~ は使えない)
+# stt_model = "/絶対パス/....gguf"
+# stt_hint_as = "keywords"
+# worker = false                     # 依頼を実行する外部エージェントをつながないなら、この行の先頭の # を外す

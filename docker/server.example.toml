@@ -1,0 +1,22 @@
+# docker compose --profile server の設定の見本 (docs/docker.md)。HEARTHSIDE_CONFIG_DIR (既定 ~/.config/hearthside) に config.toml として置く。
+# パスはコンテナの中のもの: 利用者のデータは /data (ボリューム home)、モデルは /models (ボリューム models)、このフォルダーは /config (読み取り専用)。
+[server]
+listen = "0.0.0.0:8395"     # コンテナの中のアドレス。ホストには compose が 127.0.0.1:8395 だけで公開する
+allow_remote = true         # コンテナの中で 0.0.0.0 を使うため。ホストの外には公開しない
+data = "/data"
+profiles = "/config/profiles"   # キャラクターのフォルダー (見本は examples/house/profiles をコピーする)
+
+[llm]
+url = "http://llm:8080"     # --profile llm (か llm-gpu) の llama-server。ほかのサーバーならその URL
+
+[companion]
+profile = "luna"
+model = "model"
+stt_exe = "/models/speechcpp-0.18.1-linux-x64-cpu/speech"            # hearthside models fetch speechcpp-cpu-linux
+stt_model = "/models/haas/Haas-616M-ja-dialogue-v1.0-Q8_0.gguf"      # hearthside models fetch stt-haas
+stt_hint_as = "keywords"
+
+[voice]
+# 音声合成。GPU の Irodori-TTS はこのイメージに入っていない。使うなら、別のマシンの hearthside-part tts を [parts] で呼ぶ。
+# 下は無音のダミー
+worker = ["{python}", "-m", "hearthside.testing.fake_companion_tts"]

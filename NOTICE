@@ -1,0 +1,63 @@
+hearthside
+Copyright (c) 2026 yuu-biz. MIT License (see LICENSE).
+
+hearthside は、次の OSS を使っています。ライセンスは、それぞれのものに従います。
+hearthside に同梱するのは、コードと、下の「同梱する物」だけです。モデルは同梱しません。
+
+== 実行時に使う OSS (依存パッケージ) ==
+
+  FastAPI       MIT                    https://github.com/fastapi/fastapi
+  Starlette     BSD-3-Clause           https://github.com/encode/starlette
+  Uvicorn       BSD-3-Clause           https://github.com/encode/uvicorn
+  Pydantic      MIT                    https://github.com/pydantic/pydantic
+  PyYAML        MIT                    https://github.com/yaml/pyyaml
+
+== 開発とアプリのビルドのときだけ使う OSS ==
+
+  resedit       MIT                    https://github.com/jet2jet/resedit-js (Windows アプリの exe の名前とバージョンの書き換え)
+  Playwright    Apache-2.0             https://github.com/microsoft/playwright (画面の試験)
+  NumPy         BSD-3-Clause           https://github.com/numpy/numpy (音声処理の試験。音声合成ワーカーも、利用者の環境のものを使う)
+  SciPy         BSD-3-Clause           https://github.com/scipy/scipy (同じ)
+  Electron      MIT                    https://github.com/electron/electron
+                (Windows アプリの実行環境。ビルドのとき、公式の配布物をハッシュで確かめて使う。
+                 このリポジトリには含まない。Chromium などのライセンス文は、Electron の配布物に入っている)
+
+== Windows アプリをビルドすると中に入るもの ==
+
+  speech.cpp の WebAssembly 版 (0.11.2)  MIT   https://github.com/nyosegawa/speech.cpp
+  Silero VAD v6.2 (speech.cpp 用に変換)  MIT   https://github.com/snakers4/silero-vad
+  FFmpeg (Electron に入っている ffmpeg.dll)  LGPL-2.1 以降  https://ffmpeg.org/
+    全部の一覧とライセンスの全文は clients/desktop/licenses/ にあり、ビルドのときにアプリの licenses/ へコピーします。
+    配布用の zip には、Microsoft の d3dcompiler_47.dll を入れません。
+
+== 呼び出すだけで、同梱しないもの (モデルと実行ファイル) ==
+
+  ffmpeg     LGPL または GPL (ビルドによって変わる)  https://ffmpeg.org/
+             サーバーが、録音の変換に外部コマンドとして呼び出す。利用者が自分でインストールする。
+
+  次のモデルは、リポジトリにも配布物にも入れません。使う人が自分で取得し、取得元のライセンスに従ってください。
+  保存先は設定で指定します。`hearthside models fetch` は、server/hearthside/models.toml に書いた配布元から、
+  利用者に確認してから取得し、SHA-256 を確かめます (docs/models.md)。
+
+  音声認識 (STT)  Haas-ja v1.0 dialogue (GGUF)  Apache-2.0
+             https://huggingface.co/sakasegawa/Haas-ja-v1.0-dialogue-GGUF
+             実行ファイル: speech.cpp (MIT)
+  音声合成 (TTS)  Irodori-TTS v5 Small  MIT
+             https://huggingface.co/Aratako/Irodori-TTS-v5-Small
+             音声コーデック: Semantic-DACVAE-Japanese-32dim  MIT
+             https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim
+             MF の GGUF 版 (Q8_0。speech.cpp で動かすとき。models.toml にはない)  MIT
+             https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-MF-GGUF
+             元の Irodori-TTS (https://github.com/Aratako/Irodori-TTS) と、
+             その依存パッケージのライセンスは、それぞれの取得元を見てください。
+  LLM  OpenAI 互換の API で呼べる、利用者が選んだもの。開発時は Gemma 4 (Apache-2.0) で確かめています。
+             実行ファイル: llama.cpp の llama-server (MIT) などを、利用者が自分でインストールします。
+
+  上のライセンスは、2026 年 12 月に確かめた取得元の表示です。取得するときに、最新の表示を確かめてください。
+
+== データ ==
+
+  天気: 気象庁ホームページの天気予報 (https://www.jma.go.jp/bosai/forecast/) を、公共データ利用規約 (第 1.0 版) に沿って加工して使います。
+        画面と返事に、出典と加工したことを示します。
+  駅と区の表 (server/hearthside/stations.tsv、wards.tsv): Wikidata (CC0) と、気象庁の市区町村の一覧から作成
+        (scripts/station-table.py、scripts/ward-table.py)。

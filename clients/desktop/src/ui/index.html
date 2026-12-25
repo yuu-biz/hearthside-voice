@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>hearthside</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body data-face="offline">
+<header>
+  <h1 id="face" role="status" aria-live="polite">つないでいます</h1>
+  <button id="mode" type="button" aria-label="大きくする（会話とアクティビティ）" title="大きくする（会話とアクティビティ）" aria-pressed="false"><svg viewBox="0 0 14 12" aria-hidden="true"><rect x="1" y="1.5" width="12" height="9" rx="1"/><path d="M9 1.5v9"/></svg></button>
+  <button id="gear" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 3h12M1 9h12"/><circle cx="9.5" cy="3" r="1.8"/><circle cx="4.5" cy="9" r="1.8"/></svg></button>
+  <button id="close" type="button" aria-label="しまう（動いたまま）" title="しまう（動いたまま）"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+</header>
+<canvas id="line" aria-hidden="true"></canvas>
+<p id="lost" role="status" hidden></p>
+<main id="talk">
+  <p id="hint"></p>
+  <p id="heard" hidden></p>
+  <div id="said" hidden></div>
+  <p id="note" hidden></p>
+  <ul id="timers" hidden></ul>
+  <ul id="news" hidden></ul>
+</main>
+<section id="full" hidden>
+  <div class="col">
+    <button id="older" type="button" hidden>もっと前を見る</button>
+    <div id="chat" role="log" aria-label="会話"></div>
+  </div>
+  <aside aria-labelledby="acts-title">
+    <div class="acts-head"><h2 id="acts-title">アクティビティ</h2><button id="to-record" type="button">Web の記録 ↗</button></div>
+    <ul id="acts"></ul>
+  </aside>
+</section>
+<form id="setup" hidden>
+  <p id="why">はじめに一度だけ、サーバーで作ったトークンと、サーバーの URL（「接続先」の中）を入れます。トークンは暗号化して、あなたの Windows のアカウントでだけ読めるように、この PC に保存します。</p>
+  <label for="token">トークン</label>
+  <input id="token" type="password" autocomplete="off" spellcheck="false" required>
+  <details><summary>接続先</summary><label for="url">サーバーの URL</label><input id="url" type="url" spellcheck="false" required></details>
+  <button id="save" type="submit">つなぐ</button>
+  <p id="bad" role="alert"></p>
+</form>
+<section id="settings" hidden>
+  <label for="mic">マイク</label>
+  <select id="mic"></select>
+  <div class="meter" aria-hidden="true"><i id="level"></i></div>
+  <p class="small">話してみて、線が真ん中より右まで伸びれば十分です。</p>
+  <label for="speaker">スピーカー</label>
+  <div class="pair"><select id="speaker"></select><button id="try" type="button">鳴らす</button></div>
+  <p class="small" id="apart" role="status" hidden></p>
+  <div id="who-box" hidden>
+    <label for="who">キャラクター</label>
+    <select id="who"></select>
+    <p class="small" id="who-note" role="status">切り替えると、次の返事から、そのキャラクターの話し方と声になります。会話の記録はキャラクターごとに分かれています。</p>
+  </div>
+  <div id="record-box" hidden>
+    <h2 id="record-title">会話の記録</h2>
+    <p class="small" id="record-about">いまのキャラクターとの会話を画面から消し、新しい会話を始めます。キャラクターの設定と依頼は消えません。前の記録は保管され、あとで戻せます。</p>
+    <button id="clear" type="button">会話の記録をリセット…</button>
+    <div id="ask" role="alertdialog" aria-labelledby="ask-q" hidden>
+      <p id="ask-q"></p>
+      <div class="pair"><button id="ask-yes" type="button">はい</button><button id="ask-no" type="button">やめる</button></div>
+    </div>
+    <p class="small" id="record-note" role="status"></p>
+    <ul id="kept" aria-label="保管した会話の記録"></ul>
+  </div>
+  <div id="times" hidden>
+    <label for="follow">だまっているとき、呼びかけ待ちに戻るまでの時間</label>
+    <select id="follow" data-time="follow_seconds"></select>
+    <label for="idle">使わないとき、GPU を空けるまでの時間</label>
+    <select id="idle" data-time="idle_minutes"></select>
+    <p class="small" id="times-note" role="status"></p>
+    <label class="check" id="react-row" hidden><input id="react" type="checkbox"> 返事の前に相づちを入れる（「うん」など）</label>
+    <p class="small" id="react-note" hidden>切ると、相づちのかわりに、返事の最初の言葉が早めに聞こえます。同じサーバーにつなぐ、ほかの端末にも反映されます。</p>
+  </div>
+  <div id="parts-row" hidden>
+    <label for="preset">部品の組み合わせ（音声合成・音声認識・LLM をどこで動かすか）</label>
+    <select id="preset"></select>
+    <p class="small" id="parts-note" role="status"></p>
+  </div>
+  <h2 id="finish-title">終わりの言葉</h2>
+  <p class="small">これだけを言うと、すぐ呼びかけ待ちに戻ります。マイクは開いたままです。</p>
+  <ul id="words" aria-labelledby="finish-title"></ul>
+  <form id="add"><input id="word" type="text" maxlength="20" aria-label="足す言葉" placeholder="足す言葉" autocomplete="off" spellcheck="false"><button type="submit">足す</button></form>
+  <p class="small" id="word-bad" role="alert"></p>
+  <button id="first" type="button" hidden>既定の言葉に戻す</button>
+  <h2 id="look-title">見た目</h2>
+  <div class="two">
+    <div><label for="theme">明るさ</label><select id="theme"><option value="system">システムに合わせる</option><option value="light">ライト</option><option value="dark">ダーク</option></select></div>
+    <div><label for="palette">色</label><select id="palette"><option value="midori">みどり</option><option value="sakura">さくら</option><option value="sora">そら</option><option value="fuji">ふじ</option><option value="momo">もも</option></select></div>
+  </div>
+  <label class="check" id="login-row"><input id="login" type="checkbox"> Windows と一緒に始める（ウィンドウは出しません）</label>
+</section>
+<footer id="settings-foot" hidden>
+  <span id="version"></span>
+  <button id="back" type="button">戻る</button>
+</footer>
+<footer id="foot">
+  <button id="mute" type="button" aria-pressed="false">マイクを止める</button>
+  <button id="stop" type="button" hidden>読み上げを止める</button>
+  <button id="giveup" type="button" hidden>待つのをやめる</button>
+  <button id="open" type="button">話す</button>
+  <button id="wrong" type="button">今のは呼んでない</button>
+  <button id="missed" type="button">呼んだのに起きなかった</button>
+</footer>
+<script type="module" src="panel.mjs"></script>
+</body>
+</html>

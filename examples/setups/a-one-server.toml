@@ -1,0 +1,22 @@
+# 構成 a: GPU のあるサーバー 1 台で、LLM・音声合成・音声認識を全部動かす (README.md)。
+# LLM は llama-server (GPU)、音声合成は Irodori-TTS (GPU)、音声認識は speech.cpp と Haas (CPU)。どれも 127.0.0.1 だけで待ち受ける。
+# stt_exe、stt_model、irodori_checkpoint、irodori_env の ~ は展開されない。自分のホームディレクトリの絶対パスに書き換える。
+[server]
+listen = "127.0.0.1:8395"
+data = "~/.local/share/hearthside"
+profiles = "../house/profiles"
+
+[llm]
+url = "http://127.0.0.1:8080"         # llama-server (/v1 の手前まで)
+
+[voice]
+irodori_repo = "~/irodori-tts"         # Irodori-TTS のコード (その .venv の python で同梱のワーカーを動かす)
+irodori_checkpoint = "~/.local/share/hearthside/models/hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/model.safetensors"
+irodori_env = { HF_HOME = "~/.local/share/hearthside/models/hf-home", HF_HUB_OFFLINE = "1" }
+
+[companion]
+profile = "luna"
+model = "chat-model"
+stt_exe = "~/.local/share/hearthside/models/speechcpp-0.18.1-linux-x64-cpu/speech"   # hearthside models fetch speechcpp-cpu-linux
+stt_model = "~/.local/share/hearthside/models/haas/Haas-616M-ja-dialogue-v1.0-Q8_0.gguf"   # hearthside models fetch stt-haas
+stt_hint_as = "keywords"

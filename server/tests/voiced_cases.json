@@ -1,0 +1,84 @@
+{
+  "note": "Shared inputs and expected voiced_ms for server/hearthside/voiced.py and clients/desktop/src/core/voiced.mjs.",
+  "sample_rate": 16000,
+  "cases": [
+    {
+      "name": "empty",
+      "length": 0,
+      "kind": "silence",
+      "expected_ms": 0
+    },
+    {
+      "name": "too_short_for_one_frame",
+      "length": 800,
+      "kind": "vowel",
+      "hz": 150,
+      "amp": 0.2,
+      "expected_ms": 0
+    },
+    {
+      "name": "silence_1s",
+      "length": 16000,
+      "kind": "silence",
+      "expected_ms": 0
+    },
+    {
+      "name": "vowel_150hz_1s",
+      "length": 16000,
+      "kind": "vowel",
+      "hz": 150,
+      "amp": 0.2,
+      "expected_ms": 960
+    },
+    {
+      "name": "vowel_260hz_half_s",
+      "length": 8000,
+      "kind": "vowel",
+      "hz": 260,
+      "amp": 0.15,
+      "expected_ms": 460
+    },
+    {
+      "name": "quiet_below_floor",
+      "length": 16000,
+      "kind": "vowel",
+      "hz": 180,
+      "amp": 0.0005,
+      "expected_ms": 0
+    },
+    {
+      "name": "keystrokes_noise",
+      "length": 16000,
+      "kind": "keys",
+      "amp": 0.5,
+      "seed": 7,
+      "expected_ms": 0
+    },
+    {
+      "name": "white_noise",
+      "length": 16000,
+      "kind": "noise",
+      "amp": 0.3,
+      "seed": 42,
+      "expected_ms": 0
+    },
+    {
+      "name": "low_sine_35hz",
+      "length": 16000,
+      "kind": "sine",
+      "hz": 35,
+      "amp": 0.4,
+      "expected_ms": 960
+    },
+    {
+      "name": "vowel_in_middle",
+      "length": 16000,
+      "kind": "burst_vowel",
+      "hz": 180,
+      "amp": 0.25,
+      "start": 4000,
+      "end": 12000,
+      "expected_ms": 540
+    }
+  ]
+}

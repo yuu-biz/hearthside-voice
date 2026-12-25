@@ -1,0 +1,19 @@
+{
+  "name": "companion-desktop",
+  "productName": "hearthside",
+  "version": "0.4.18",
+  "private": true,
+  "description": "hearthside のサーバーを通して LLM と日本語の音声で会話する、Windows の常駐アプリ",
+  "type": "module",
+  "main": "src/main/main.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:screen": "node test/screen/screen.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "playwright-core": "1.66.1",
+    "resedit": "2.0.3"
+  }
+}

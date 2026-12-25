@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+
+# 秘密と、この環境のもの（コミットしない）
+.env
+.env.*
+*.token
+.credentials.json
+auth.toml
+*.keyring
+
+# 組み立ての出力と、モデル（同梱しない）
+/dist/
+/out/
+*.gguf
+*.safetensors
+*.onnx
+
+# エディターと OS
+.vscode/
+.idea/
+.DS_Store
+/build/

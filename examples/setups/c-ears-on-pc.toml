@@ -1,0 +1,40 @@
+# 構成 c: 音声認識をアプリの PC で動かす (README.md)。Windows アプリがその PC の hearthside-part stt で文字にし、サーバーには文字だけを送る。
+# アプリの PC では: hearthside-part stt --token-file <ファイル> --command <speech> worker <モデル> --device cpu --threads 4
+# (127.0.0.1:8401。その PC の外には公開しない)。Windows アプリの house.json の parts にも書く (c-house.json)。
+# stt_* と irodori_* の ~ は展開されない。自分のホームディレクトリの絶対パスに書き換える。
+[server]
+listen = "127.0.0.1:8395"
+data = "~/.local/share/hearthside"
+profiles = "../house/profiles"
+
+[llm]
+url = "http://127.0.0.1:8080"
+
+[companion]
+profile = "luna"
+model = "chat-model"
+stt_exe = "~/.local/share/hearthside/models/speechcpp-0.18.1-linux-x64-cpu/speech"
+stt_model = "~/.local/share/hearthside/models/haas/Haas-616M-ja-dialogue-v1.0-Q8_0.gguf"
+
+[parts.head]
+kind = "llm"
+engine = "house"
+
+[parts.voice]
+kind = "tts"
+engine = "worker"
+
+[parts.ears]
+kind = "stt"
+engine = "worker"                      # サーバーの音声認識: ほかの端末と、アプリの PC の音声認識につながらないときに使う
+
+[parts.app-ears]
+kind = "stt"
+engine = "http"
+at = "client"                          # サーバーは呼ばず、アプリが自分で呼ぶ
+url = "http://127.0.0.1:8401"          # アプリの PC から見た URL
+
+[use]
+front = ["head"]
+tts = ["voice"]
+stt = ["app-ears", "ears"]

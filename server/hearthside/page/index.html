@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>hearthside の管理画面</title>
+<link rel="stylesheet" href="/page/page.css">
+<script type="module" src="/page/page.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title">hearthside</h1>
+  <nav>
+    <a href="#errands" data-tab="errands">依頼</a>
+    <a href="#record" data-tab="record">記録</a>
+    <a href="#settings" data-tab="settings">設定</a>
+  </nav>
+</header>
+<main>
+  <p id="note" role="status"></p>
+
+  <section id="signin" hidden>
+    <h2>ログイン</h2>
+    <p>この画面は、オーナーのトークン（<code>hearthside token add 名前 --role owner</code>）でログインします。入力したトークンは、このタブを閉じると消えます。</p>
+    <form id="signin-form">
+      <label>トークン <input id="token" type="password" autocomplete="off" spellcheck="false" required></label>
+      <button type="submit">ログイン</button>
+    </form>
+  </section>
+
+  <section id="errands" class="tab" hidden>
+    <h2>依頼</h2>
+    <ul id="errand-list"></ul>
+  </section>
+
+  <section id="record" class="tab" hidden>
+    <h2 id="record-title">記録</h2>
+    <button id="older" type="button" hidden>もっと前</button>
+    <ol id="turns"></ol>
+  </section>
+
+  <section id="settings" class="tab" hidden>
+    <h2>設定</h2>
+    <form id="settings-form">
+      <label>キャラクター <select id="character"></select></label>
+      <label>だまっているとき、呼びかけ待ちに戻るまでの時間（秒） <input id="follow" type="number" required></label>
+      <label>使わないとき、GPU を空けるまでの時間（分） <input id="idle" type="number" required></label>
+      <label class="check"><input id="reactions" type="checkbox"> 返事の前に相づちを入れる</label>
+      <label id="place-row">いつもの場所（天気） <input id="place" type="text" placeholder="市区町村の名前"></label>
+      <button type="submit">保存</button>
+    </form>
+    <p class="small">トークンは、サーバーのマシンで <code>hearthside token</code>（<code>add</code>・<code>list</code>・<code>remove</code>・<code>answers</code>）を実行して管理します。</p>
+    <button id="signout" type="button" hidden>ログアウト</button>
+  </section>
+</main>
+</body>
+</html>

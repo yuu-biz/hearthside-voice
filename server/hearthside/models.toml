@@ -1,0 +1,65 @@
+# モデルと実行ファイルの取得リスト (hearthside models。docs/models.md)。hearthside はモデルを同梱しません。利用者の了承を得てから
+# 配布元から取得し、サイズと SHA-256 で検査します。版はコミットかリリース名で固定しています。
+#
+#   [<id>]   part: 使う部品 (stt、tts)。title: 名前。source: 配布元のページ。license: 配布元が示すライセンス (取得の前に表示する)。
+#            settings: 取得した後で設定に書く値 ({dir} は保存先。docs/house-config.md)。
+#            files: { url, path (保存先の中のパス), size, sha256 }。zip を展開するときは unpack = "<保存先の中のフォルダー>"。
+#            write: { path, text }: 取得せずに書く小さなファイル (Hugging Face のキャッシュの refs など)。
+# ライセンスは配布元の表示を写したものです。使う前に配布元で確認してください。
+
+[speechcpp-cpu-linux]
+part = "stt"
+title = "speech.cpp 0.18.1（Linux x64、CPU）: 音声認識の実行ファイル"
+source = "https://github.com/nyosegawa/speech.cpp/releases/tag/v0.18.1"
+license = "MIT"
+settings = { stt_exe = "{dir}/speechcpp-0.18.1-linux-x64-cpu/speech" }
+files = [
+  { url = "https://github.com/nyosegawa/speech.cpp/releases/download/v0.18.1/speech-0.18.1-linux-x64-cpu.zip", path = "speech-0.18.1-linux-x64-cpu.zip", size = 7132603, sha256 = "47bf6dcc0fce2e5f8943b97f279d3f672eec37d04445ba0a7440b48826f9f9f4", unpack = "speechcpp-0.18.1-linux-x64-cpu" },
+]
+
+[speechcpp-vulkan-windows]
+part = "stt"
+title = "speech.cpp 0.18.1（Windows x64、Vulkan）: アプリの PC 用の音声認識の実行ファイル"
+source = "https://github.com/nyosegawa/speech.cpp/releases/tag/v0.18.1"
+license = "MIT"
+settings = { exe = "{dir}/speechcpp-0.18.1-windows-x64-vulkan/speech.exe" }
+files = [
+  { url = "https://github.com/nyosegawa/speech.cpp/releases/download/v0.18.1/speech-0.18.1-windows-x64-vulkan.zip", path = "speech-0.18.1-windows-x64-vulkan.zip", size = 21032433, sha256 = "aa4221da68a04693195ee534a5370d54c0a5564728d98b71d80e46a391bf3695", unpack = "speechcpp-0.18.1-windows-x64-vulkan" },
+]
+
+[stt-haas]
+part = "stt"
+title = "Haas-ja v1.0 dialogue（616M、Q8_0 の GGUF）: 音声認識のモデル"
+source = "https://huggingface.co/sakasegawa/Haas-ja-v1.0-dialogue-GGUF"
+license = "Apache-2.0"
+settings = { stt_model = "{dir}/haas/Haas-616M-ja-dialogue-v1.0-Q8_0.gguf", stt_hint_as = "keywords" }
+files = [
+  { url = "https://huggingface.co/sakasegawa/Haas-ja-v1.0-dialogue-GGUF/resolve/9bae5028027c100f1541400de0d6c5c0ed30d2e5/Haas-616M-ja-dialogue-v1.0-Q8_0.gguf", path = "haas/Haas-616M-ja-dialogue-v1.0-Q8_0.gguf", size = 656381472, sha256 = "6869ab9ecabf62709041282ddf4602531e16462f5377bb9ece1f5e01de4a0cdf" },
+]
+
+[stt-haas-small]
+part = "stt"
+title = "Haas-ja v1.0 dialogue（616M、Q4_K の GGUF）: 小さい音声認識のモデル（アプリの PC の CPU 向け）"
+source = "https://huggingface.co/sakasegawa/Haas-ja-v1.0-dialogue-GGUF"
+license = "Apache-2.0"
+settings = { stt_model = "{dir}/haas/Haas-616M-ja-dialogue-v1.0-Q4_K.gguf", stt_hint_as = "keywords" }
+files = [
+  { url = "https://huggingface.co/sakasegawa/Haas-ja-v1.0-dialogue-GGUF/resolve/9bae5028027c100f1541400de0d6c5c0ed30d2e5/Haas-616M-ja-dialogue-v1.0-Q4_K.gguf", path = "haas/Haas-616M-ja-dialogue-v1.0-Q4_K.gguf", size = 351901216, sha256 = "7a167e2679749eec360a2c7f7884b233ce7e12f71479df502c4bdfbe200acc3a" },
+]
+
+[tts-irodori]
+part = "tts"
+title = "Irodori-TTS v5 Small と、その音声コーデック Semantic-DACVAE-Japanese-32dim: 音声合成のモデル（GPU）"
+source = "https://huggingface.co/Aratako/Irodori-TTS-v5-Small"
+license = "MIT（Irodori-TTS v5 Small、Semantic-DACVAE-Japanese-32dim）"
+settings = { irodori_checkpoint = "{dir}/hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/model.safetensors", irodori_env = { HF_HOME = "{dir}/hf-home", HF_HUB_OFFLINE = "1" } }
+files = [
+  { url = "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/model.safetensors", path = "hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/model.safetensors", size = 4747968826, sha256 = "2f586748437a555f8d319b4c9b80c17563a50542715a6565ac351022c35ba718" },
+  { url = "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/tokenizer/tokenizer.json", path = "hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/tokenizer/tokenizer.json", size = 6721090, sha256 = "49db3a9c8fd42d33e573900414a3533867ba50119853cea8efeca9c451b2d785" },
+  { url = "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/tokenizer/tokenizer_config.json", path = "hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/4d96f8a7c51ae62c70b89ee34b735e521eb074c6/tokenizer/tokenizer_config.json", size = 928, sha256 = "f099107fde98d0c2d77a759f0f0212ae941ae2c55251be1f95147e0d0a9dc877" },
+  { url = "https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim/resolve/47376ee24834d7a05a48ebabfe3cde29b3c5e214/weights.pth", path = "hf-home/hub/models--Aratako--Semantic-DACVAE-Japanese-32dim/snapshots/47376ee24834d7a05a48ebabfe3cde29b3c5e214/weights.pth", size = 429620065, sha256 = "db120339c5ee7eca1912cdf29bc612b947a0808e69c3cebfb4936b45a762c1d5" },
+]
+write = [
+  { path = "hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/refs/main", text = "4d96f8a7c51ae62c70b89ee34b735e521eb074c6" },
+  { path = "hf-home/hub/models--Aratako--Semantic-DACVAE-Japanese-32dim/refs/main", text = "47376ee24834d7a05a48ebabfe3cde29b3c5e214" },
+]

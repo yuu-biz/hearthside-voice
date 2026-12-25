@@ -1,0 +1,6 @@
+{
+  "token": "~/.config/hearthside/worker.token",
+  "state": "~/.local/state/hearthside/woken.json",
+  "waker": "waker_example.py",
+  "files": "~/.local/share/hearthside/companion/shared/errands.json"
+}

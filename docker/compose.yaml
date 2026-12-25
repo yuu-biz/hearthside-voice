@@ -1,0 +1,90 @@
+# hearthside の Docker Compose 構成 (docs/docker.md)。どのポートも、ホストの 127.0.0.1 にだけ公開する。モデルはイメージに入れず、ボリューム models に取得する。
+#
+#   docker compose -f docker/compose.yaml --profile fake up -d       お試し: ダミーの LLM・音声認識・音声合成 (GPU もモデルも不要)
+#   docker compose -f docker/compose.yaml --profile server up -d     サーバー (設定は HEARTHSIDE_CONFIG_DIR の config.toml)
+#   docker compose -f docker/compose.yaml --profile stt up -d        音声認識の部品 (speech.cpp と Haas。先に models で取得する)
+#   docker compose -f docker/compose.yaml run --rm models fetch speechcpp-cpu-linux stt-haas   モデルを取得する (確認あり)
+#   docker compose -f docker/compose.yaml --profile llm up -d        LLM (llama.cpp の llama-server、CPU。モデルはボリューム models の llm/LLM_MODEL)
+#   docker compose -f docker/compose.yaml --profile llm-gpu up -d    同じ LLM を NVIDIA の GPU で (NVIDIA Container Toolkit が必要)
+# server と stt は、設定フォルダー (HEARTHSIDE_CONFIG_DIR) の所有者で動かす: docker/.env に HEARTHSIDE_UID と HEARTHSIDE_GID (id -u、id -g) を書く
+#   docker compose -f docker/compose.yaml down                       消す (コンテナとネットワーク。ボリュームの home と models は残る)
+name: hearthside
+
+x-image: &image
+  image: hearthside:${HEARTHSIDE_TAG:-local}
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+
+services:
+  fake-head:
+    <<: *image
+    profiles: [fake]
+    command: ["python", "-m", "hearthside.testing.fake_head", "--listen", "0.0.0.0:8080"]
+
+  fake:
+    <<: *image
+    profiles: [fake]
+    command: ["hearthside", "serve", "--config", "/opt/hearthside/fake.toml"]
+    depends_on: [fake-head]
+    ports: ["127.0.0.1:${HEARTHSIDE_PORT:-8395}:8395"]
+    volumes: ["fake-home:/data"]
+
+  server:
+    <<: *image
+    profiles: [server]
+    user: "${HEARTHSIDE_UID:-10001}:${HEARTHSIDE_GID:-10001}"
+    command: ["hearthside", "serve", "--config", "/config/config.toml"]
+    ports: ["127.0.0.1:${HEARTHSIDE_PORT:-8395}:8395"]
+    volumes:
+      - "${HEARTHSIDE_CONFIG_DIR:-~/.config/hearthside}:/config:ro"
+      - "home:/data"
+      - "models:/models:ro"
+    restart: unless-stopped
+
+  stt:
+    <<: *image
+    profiles: [stt]
+    user: "${HEARTHSIDE_UID:-10001}:${HEARTHSIDE_GID:-10001}"
+    command: ["hearthside-part", "stt", "--listen", "0.0.0.0:8401", "--token-file", "/config/part-stt.token",
+              "--command", "/models/speechcpp-0.18.1-linux-x64-cpu/speech", "worker", "/models/haas/${STT_MODEL:-Haas-616M-ja-dialogue-v1.0-Q8_0.gguf}",
+              "--device", "cpu", "--threads", "${STT_THREADS:-4}"]
+    ports: ["127.0.0.1:${STT_PORT:-8401}:8401"]
+    volumes:
+      - "${HEARTHSIDE_CONFIG_DIR:-~/.config/hearthside}:/config:ro"
+      - "models:/models:ro"
+    restart: unless-stopped
+
+  models:
+    <<: *image
+    profiles: [models]
+    entrypoint: ["hearthside", "models", "--dir", "/models"]
+    command: ["list"]
+    stdin_open: true
+    tty: true
+    volumes: ["models:/models"]
+
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:${LLAMA_CPP_TAG:-server-b13537}
+    profiles: [llm]
+    command: ["-m", "/models/llm/${LLM_MODEL:-model.gguf}", "--host", "0.0.0.0", "--port", "8080", "-c", "${LLM_CONTEXT:-16384}"]
+    ports: ["127.0.0.1:${LLM_PORT:-8080}:8080"]
+    volumes: ["models:/models:ro"]
+    restart: unless-stopped
+
+  llm-gpu:
+    image: ghcr.io/ggml-org/llama.cpp:${LLAMA_CPP_CUDA_TAG:-server-cuda-b13537}
+    profiles: [llm-gpu]
+    command: ["-m", "/models/llm/${LLM_MODEL:-model.gguf}", "--host", "0.0.0.0", "--port", "8080", "-c", "${LLM_CONTEXT:-16384}", "-ngl", "99"]
+    ports: ["127.0.0.1:${LLM_PORT:-8080}:8080"]
+    volumes: ["models:/models:ro"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+    restart: unless-stopped
+
+volumes:
+  home: {}
+  fake-home: {}
+  models: {}

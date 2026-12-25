@@ -1,0 +1,43 @@
+# hearthside のパッケージ (サーバー。Windows アプリは clients/desktop/ で、別に組み立てる)。
+# ほかのプログラムに組み込むときは、タグを指定してインストールする: hearthside @ git+<このリポジトリの URL>@<タグ>
+# API の仕様 (contract/) と会話の評価用データ (examples/house/talk-eval/) も、パッケージに含める。
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hearthside"
+dynamic = ["version"]
+description = "OpenAI 互換の LLM に日本語の音声入力と音声出力を付けるサーバー。時間のかかる依頼は外部の AI エージェントに渡す"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.14"
+# 下限は、動作を確かめた組み合わせ (server/requirements.txt に固定してある)
+dependencies = [
+    "fastapi>=0.168.0",
+    "starlette>=1.10.0",
+    "uvicorn>=0.56.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+]
+
+[project.scripts]
+hearthside = "hearthside.cli:main"
+hearthside-errands = "hearthside.worker.cli:main"
+hearthside-errands-watch = "hearthside.worker.watch:main"
+hearthside-talk-eval = "hearthside.talk_eval:main"
+hearthside-part = "hearthside.part_server:main"
+
+[tool.setuptools]
+package-dir = { "" = "server", "hearthside.contract" = "contract", "hearthside.eval_scripts" = "examples/house/talk-eval" }
+packages = ["hearthside", "hearthside.companion", "hearthside.voice_worker", "hearthside.worker", "hearthside.testing", "hearthside.page", "hearthside.contract", "hearthside.eval_scripts"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hearthside.__version__" }
+
+[tool.setuptools.package-data]
+hearthside = ["*.tsv", "*.toml"]
+"hearthside.contract" = ["*.json"]
+"hearthside.page" = ["*.html", "*.js", "*.mjs", "*.css"]
+"hearthside.eval_scripts" = ["*.yaml", "*.json"]

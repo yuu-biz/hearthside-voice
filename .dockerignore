@@ -1,0 +1,11 @@
+# docker/Dockerfile の組み立てに渡さない物（秘密、仮想環境、PC アプリ、組み立ての物）
+.git
+.github
+.venv
+**/.venv
+**/__pycache__
+**/node_modules
+clients
+build
+*.token
+*.env

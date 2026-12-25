@@ -1,0 +1,100 @@
+# 試験 (docs/testing.md)。GPU もモデルも使わない。
+# 実行時間は job ごとに 1 分単位で切り上げて数えられるので、細かい job には分けない。同じブランチの古い実行は取り消す。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: サーバー (単体、API の仕様、結合、インストール、公開前の検査)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: server/requirements*.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: ffmpeg (サーバーが録音の変換に使う)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - name: 依存パッケージ (音声処理の試験に使う numpy と scipy も)
+        run: pip install -r server/requirements.txt -r server/requirements-voice.txt
+      - name: パッケージとしてインストールできるか
+        run: |
+          pip install --no-deps .
+          hearthside-errands --help >/dev/null
+          python -c "import importlib.resources as r; assert r.files('hearthside.contract').joinpath('hearthside-api-v1.json').is_file(); assert r.files('hearthside.eval_scripts').joinpath('tune.yaml').is_file(); assert r.files('hearthside').joinpath('models.toml').is_file()"
+      - name: サーバーの単体試験
+        working-directory: server
+        run: python -m unittest discover -s tests
+      - name: API の仕様との照合
+        working-directory: server
+        run: python -m unittest discover -s tests/layers -p 'test_contract.py'
+      - name: 結合試験 (ダミー部品のサーバーとアプリの中核部分)
+        working-directory: server
+        run: python -m unittest discover -s tests/layers -p 'test_through.py'
+      - name: インストールと削除 (scripts/install.sh、uninstall.sh)
+        working-directory: server
+        env:
+          HEARTHSIDE_TEST_INSTALL: "1"
+        run: python -m unittest discover -s tests/layers -p 'test_install.py'
+      - name: 公開前の検査
+        run: scripts/public-check.sh
+
+  docker:
+    name: Docker (お試し構成のビルドと会話 1 往復)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install pyyaml==6.0.4
+      - name: Compose の設定の検査と、お試し構成の起動、会話、停止
+        working-directory: server
+        env:
+          HEARTHSIDE_TEST_DOCKER: "1"
+        run: python -m unittest discover -s tests/layers -p 'test_docker.py' -v
+
+  client:
+    name: Windows アプリ (単体、API の仕様、画面)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: clients/desktop/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: clients/desktop
+      - name: 中核部分の単体試験と、API の仕様との照合
+        run: npm test
+        working-directory: clients/desktop
+      - name: Electron の実行ファイル (約 100 MB。キャッシュする)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ hashFiles('clients/desktop/package-lock.json') }}
+      - run: node node_modules/electron/install.js
+        working-directory: clients/desktop
+      - name: 画面の試験 (xvfb で Electron を動かし、ダミーのサーバーにつなぐ)
+        run: xvfb-run -a npm run test:screen
+        working-directory: clients/desktop

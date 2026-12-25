@@ -1,0 +1,6 @@
+{
+  "connect": { "url": "https://companion.example.net" },
+  "parts": [
+    { "name": "app-ears", "kind": "stt", "url": "http://127.0.0.1:8401", "token_file": "~/.config/hearthside/part-stt.token" }
+  ]
+}

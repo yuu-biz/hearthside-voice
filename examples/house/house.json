@@ -1,0 +1,20 @@
+{
+  "connect": {
+    "url": "https://companion.example.net",
+    "https": [".example.net"],
+    "http": ["127.0.0.1"],
+    "hint": "つなぐ先は example.net の https の URL、または 127.0.0.1 にしてください。"
+  },
+  "pages": {
+    "talk": "/companion",
+    "record": "/companion/record"
+  },
+  "build": {
+    "cache": "~/.cache/hearthside",
+    "speech": "~/.cache/hearthside/speech",
+    "silero": "~/.cache/hearthside/silero"
+  },
+  "app": {
+    "before": []
+  }
+}

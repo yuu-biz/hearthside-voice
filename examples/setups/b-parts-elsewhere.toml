@@ -1,0 +1,40 @@
+# 構成 b: LLM はこのサーバー (GPU) で動かし、音声合成と音声認識は別のマシンの hearthside-part を呼ぶ (README.md)。
+# 部品のマシンでは、hearthside-part tts (127.0.0.1:8402) と hearthside-part stt (127.0.0.1:8401) を動かし、tailscale serve で
+# tailnet の中だけに公開する。トークンのファイルは部品のマシンで作り (hearthside-part token F)、同じファイルをこのマシンに権限 600 で置く。
+[server]
+listen = "127.0.0.1:8395"
+data = "~/.local/share/hearthside"
+profiles = "../house/profiles"
+
+[llm]
+url = "http://127.0.0.1:8080"
+
+[companion]
+profile = "luna"
+model = "chat-model"
+
+[parts.head]
+kind = "llm"
+engine = "house"                       # [llm] url の LLM (このマシンの GPU)
+
+[parts.far-voice]
+kind = "tts"
+engine = "http"
+url = "https://parts.home.example.net:8402"          # 部品のマシンの tailscale serve
+token_file = "~/.config/hearthside/part-tts.token"
+
+[parts.far-ears]
+kind = "stt"
+engine = "http"
+url = "https://parts.home.example.net:8401"
+token_file = "~/.config/hearthside/part-stt.token"
+
+[parts.quiet-voice]                    # 部品のマシンにつながらないときの代わり (無音のダミー)
+kind = "tts"
+engine = "worker"
+command = ["{python}", "-m", "hearthside.testing.fake_companion_tts"]
+
+[use]
+front = ["head"]
+tts = ["far-voice", "quiet-voice"]     # 左が優先。つながらなければ、その返事の後に次へ移る
+stt = ["far-ears"]
