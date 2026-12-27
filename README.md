@@ -13,13 +13,13 @@ English: [README.en.md](README.en.md)
 
 ## いまの状態
 
-- バージョン: 0.4.36 (サーバー)、0.4.18 (Windows アプリ)
+- バージョン: 0.4.37 (サーバー)、0.4.19 (Windows アプリ)
 - LLM: API キーなしで呼べるサーバーにだけつながります。OpenAI のような、キーが必要なサービスには未対応です。
 - 言語: 日本語だけに対応しています。ウェイクワード、割り込みと相づちの聞き分け、定型応答、依頼の判定が日本語を前提にしています。
 - 音声で会話するには Windows アプリが要ります。サーバーがブラウザーに出すのは、依頼・記録・設定の管理画面だけです。
 - Windows アプリ (x64) は、[GitHub のリリース](https://github.com/yuu-biz/hearthside-voice/releases) に zip があります。インストーラーと署名はありません。
 - サーバーは 127.0.0.1 だけで待ち受けます。Tailscale は必須ではありません。アプリとサーバーが同じ PC なら追加の設定は不要で、別のマシンから接続するときは HTTPS のリバースプロキシを使います (下の「サーバーへの接続」)。
-- 自動試験は Linux だけで回しています。macOS は、インストールスクリプトが対象にしていますが、動作は未確認です。
+- 自動試験は、サーバーは Linux、アプリは Linux と Windows で回しています。macOS は、インストールスクリプトが対象にしていますが、動作は未確認です。
 
 ## 必要なもの
 
@@ -84,20 +84,20 @@ hearthside serve                                     # 127.0.0.1:8395
 
 サーバーが動いてから、Windows の PC (x64) で行います。
 
-1. [リリース](https://github.com/yuu-biz/hearthside-voice/releases) から `companion-<バージョン>-win-x64.zip` と、同じ名前に `.sha256` が付いたファイルをダウンロードします。
+1. [リリース](https://github.com/yuu-biz/hearthside-voice/releases) から `hearthside-<バージョン>-win-x64.zip` と、同じ名前に `.sha256` が付いたファイルをダウンロードします。
 2. PowerShell で zip の SHA-256 を調べ、`.sha256` の中の値と同じことを確かめます。違うときは使わず、ダウンロードし直します。
 
    ```powershell
-   Get-FileHash .\companion-<バージョン>-win-x64.zip -Algorithm SHA256
-   Get-Content .\companion-<バージョン>-win-x64.zip.sha256
+   Get-FileHash .\hearthside-<バージョン>-win-x64.zip -Algorithm SHA256
+   Get-Content .\hearthside-<バージョン>-win-x64.zip.sha256
    ```
 
-3. zip を好きな場所に展開し、`companion` フォルダーの `companion.exe` を起動します。アプリに署名がないので、Windows が「Windows によって PC が保護されました」と警告します。2 の値が一致していて、このアプリを信頼するときだけ、「詳細情報」→「実行」で起動します。
+3. zip を好きな場所に展開し、`hearthside` フォルダーの `hearthside.exe` を起動します。画面の表示には、Windows に入っている WebView2 を使います (ないときは入手先を表示します)。アプリに署名がないので、Windows が「Windows によって PC が保護されました」と警告します。2 の値が一致していて、このアプリを信頼するときだけ、「詳細情報」→「実行」で起動します。
 4. `hearthside token add pc --private-voices` で作ったトークンと、「接続先」にサーバーの URL を入れて、「つなぐ」を押します。
 
 接続先の URL は、次の「サーバーへの接続」の表のとおりです。
 
-マイクの設定、更新、消し方、うまくいかないときは [clients/desktop/README.md](clients/desktop/README.md) にあります。
+マイクの設定、更新、0.4.18 までのアプリからの替え方、消し方、うまくいかないときは [clients/desktop-tauri/README.md](clients/desktop-tauri/README.md) にあります。
 
 ### サーバーへの接続
 
@@ -149,7 +149,8 @@ first_alone = false              # 最初の文だけを先に作らせる動作
 |---|---|
 | `AGENTS.md` | このリポジトリを入れる・作り替える AI エージェント向けの手順 |
 | `server/` | Python パッケージ `hearthside` (サーバー、コマンド) とその試験 |
-| `clients/desktop/` | Windows の常駐アプリ (Electron)。[説明](clients/desktop/README.md) |
+| `clients/desktop-tauri/` | Windows の常駐アプリ (Tauri)。[説明](clients/desktop-tauri/README.md) |
+| `clients/desktop/` | Windows アプリの画面、音声、判断の JavaScript と、0.4.18 までの Electron 版。[説明](clients/desktop/README.md) |
 | `contract/` | サーバーとクライアントの間の API v1 の仕様。[説明](contract/README.md) |
 | `docker/` | Docker のイメージと Compose の設定 |
 | `examples/serve/`、`examples/setups/` | サーバーの設定の見本と、部品の配置ごとの見本 |
@@ -181,7 +182,7 @@ curl -s -H 'Authorization: Bearer good' http://127.0.0.1:<port>/api/v1/device
 `hearthside serve` を使わずに、自分の FastAPI アプリへ組み込むこともできます。
 
 ```sh
-pip install "hearthside @ git+https://github.com/yuu-biz/hearthside-voice@v0.4.36"
+pip install "hearthside @ git+https://github.com/yuu-biz/hearthside-voice@v0.4.37"
 ```
 
 そのバージョンのタグがないときは、`@` の後ろにコミットかブランチの名前を書きます。取得済みのフォルダーからなら `pip install .` でも入ります。

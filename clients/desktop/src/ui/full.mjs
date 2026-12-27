@@ -190,7 +190,7 @@ export class Full {
       if (f.picture) {
         let img = this.pictures.get(f.url);
         if (!img) {
-          img = el("img", "act-img"); img.alt = f.name; img.src = "app://panel/files/" + f.url; img.title = "押すと大きく／小さく";
+          img = el("img", "act-img"); img.alt = f.name; img.src = "/files/" + f.url; img.title = "押すと大きく／小さく";
           img.onclick = () => img.classList.toggle("big");
           this.pictures.set(f.url, img);
         }

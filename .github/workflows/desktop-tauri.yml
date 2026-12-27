@@ -1,0 +1,172 @@
+# Windows アプリの Tauri 版 (clients/desktop-tauri) の確認。
+# push では Linux の job だけが動く (画面の用意、判定の単体試験、画面の試験、Windows 用のコードの型の確認)。
+# Windows の job は分の単価が高いので、コミットの説明に下の言葉があるときか、手で起動したときだけ動く。
+#   [windows]  ビルドして、画面、引き継ぎ、二重起動の試験をする
+#   [soak]     [windows] に加えて、ウィンドウを隠したまま 7 分動かす
+#   [line]     [windows] に加えて、応答が乱れるサーバーで CPU の使用率を見る
+#   [twice]    [windows] に加えて、別のフォルダーで最初からビルドし直し、同じ zip になるかを見る
+#   [put]      [windows] が通ったら、zip を下書きのリリースに置く (非公開のリポジトリだけ)
+# Windows の job の後に、できた zip の公開前の検査を Linux で行う。
+name: desktop-tauri
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["clients/desktop-tauri/**", "clients/desktop/src/**", "scripts/public-check.sh", ".github/workflows/desktop-tauri.yml"]
+  workflow_dispatch:
+    inputs:
+      what: { description: "[windows] [soak] [line] [twice] [put]", default: "[windows]" }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-tauri-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WHAT: ${{ github.event.head_commit.message }}${{ inputs.what }}
+
+jobs:
+  check:
+    name: 画面と型 (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs: { windows: "${{ steps.what.outputs.windows }}", put: "${{ steps.what.outputs.put }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: what
+        run: |
+          case "$WHAT" in *"[windows]"*|*"[soak]"*|*"[line]"*|*"[twice]"*|*"[put]"*) echo windows=true ;; esac >> "$GITHUB_OUTPUT"
+          case "$WHAT" in *"[put]"*) echo put=true ;; esac >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with: { node-version: "24" }
+      - run: npm ci --ignore-scripts && node scripts/build.mjs --release --fetch --vad-only
+        working-directory: clients/desktop
+      - run: node scripts/stage.mjs
+        working-directory: clients/desktop-tauri
+      - name: 画面の試験 (Chromium、Rust の側はダミー)
+        run: CHROMIUM="$(command -v google-chrome)" node test/screen.mjs --fake
+        working-directory: clients/desktop-tauri
+      - name: 判定の単体試験
+        run: cargo test --locked -p hearthside-rules
+        working-directory: clients/desktop-tauri
+      - name: Windows 用のコードの型
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          command -v llvm-rc || sudo ln -s "$(ls /usr/bin/llvm-rc-* | tail -1)" /usr/bin/llvm-rc
+          cargo check --release --locked --target x86_64-pc-windows-msvc && cargo check --release --locked --target x86_64-pc-windows-msvc --features test-hooks
+        working-directory: clients/desktop-tauri
+      - if: steps.what.outputs.windows
+        uses: actions/cache/save@v6  # 成果物の置き場は上限があるので、job の間は cache で渡す
+        with: { path: clients/desktop-tauri/stage, key: "tauri-stage-${{ github.run_id }}", enableCrossOsArchive: true }
+
+  # 1 つの job で全部行う (分は job ごとに切り上げて数えられる)。中身が同じなら、前にビルドした exe を使う。
+  windows:
+    name: ビルドと実機に近い試験 (Windows)
+    needs: check
+    if: needs.check.outputs.windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: { run: { shell: bash, working-directory: clients/desktop-tauri } }
+    outputs: { key: "${{ steps.key.outputs.key }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: key
+        run: echo "key=hearthside-exe-${{ hashFiles('clients/desktop/src/**', 'clients/desktop/licenses/**', 'clients/desktop-tauri/src/**', 'clients/desktop-tauri/rules/**', 'clients/desktop-tauri/host/**', 'clients/desktop-tauri/scripts/**', 'clients/desktop-tauri/licenses/**', 'LICENSE', 'clients/desktop-tauri/rust-toolchain.toml', 'clients/desktop-tauri/Cargo.*', 'clients/desktop-tauri/build.rs', 'clients/desktop-tauri/tauri.conf.json') }}" >> "$GITHUB_OUTPUT"
+      - id: had
+        uses: actions/cache/restore@v6
+        with: { path: clients/desktop-tauri/out, key: "${{ steps.key.outputs.key }}", enableCrossOsArchive: true }
+      - if: steps.had.outputs.cache-hit != 'true' || contains(env.WHAT, '[twice]')
+        uses: actions/cache/restore@v6
+        with: { path: clients/desktop-tauri/stage, key: "tauri-stage-${{ github.run_id }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - if: steps.had.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            clients/desktop-tauri/target/release
+          key: hearthside-target-${{ hashFiles('clients/desktop-tauri/Cargo.lock') }}
+          restore-keys: hearthside-target-
+      - if: steps.had.outputs.cache-hit != 'true'
+        name: ビルド (試験用の exe と、配布用の exe)
+        run: |
+          node scripts/build.mjs --release --out out --test-exe out/hearthside-test.exe
+          printf '%s\n' "$USERNAME" "$COMPUTERNAME" > out/builder.txt  # 公開前の検査で、この名前が zip に入っていないかを見る
+      - if: steps.had.outputs.cache-hit != 'true'
+        name: ウイルス対策 (Defender) で調べる
+        shell: pwsh
+        run: |
+          $m = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $m -SignatureUpdate | Select-Object -Last 2
+          & $m -Scan -ScanType 3 -File (Resolve-Path out/hearthside-*-win-x64/hearthside) -DisableRemediation
+          "終了コード $LASTEXITCODE (0 は見つからなかった、2 は見つかったか、調べられなかった)"; exit 0
+      - if: steps.had.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with: { path: clients/desktop-tauri/out, key: "${{ steps.key.outputs.key }}", enableCrossOsArchive: true }
+      - name: 試験の用意 (試験用の exe も、配布用と同じ名前で置く)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cat out/*.zip.sha256; (cd out && sha256sum -c *.zip.sha256)
+          mkdir -p run/test && cp out/hearthside-test.exe run/test/hearthside.exe && 7z x out/hearthside-*.zip -orun > /dev/null
+          (cd ../desktop && npm ci --ignore-scripts && node node_modules/electron/install.js)
+          gh release download v0.4.34 -R yuu-biz/hearthside-voice -p 'companion-*-win-x64.zip' -D run/old && 7z x run/old/*.zip -orun/old > /dev/null
+      - name: 画面の試験
+        run: node test/screen.mjs --exe "$PWD/run/test/hearthside.exe"
+      - name: 引き継ぎ、二重起動、house.json、WebView2 がない PC
+        if: "!cancelled()"
+        run: |
+          P="$(cygpath -m "$PWD")"
+          node test/versions.mjs --exe "$P/run/test/hearthside.exe" --plain "$P/run/hearthside/hearthside.exe" --electron "$P/../desktop/node_modules/electron/dist/electron.exe" --app "$P/run/old/companion/companion.exe"
+      - name: 別のフォルダーで最初からビルドして、同じ zip になるか
+        if: "!cancelled() && contains(env.WHAT, '[twice]')"
+        env: { CARGO_INCREMENTAL: "0" }
+        run: |
+          A="$(cygpath -u "$RUNNER_TEMP")/again"; git worktree add --detach "$A/tree" HEAD
+          cp -r stage "$A/tree/clients/desktop-tauri/stage"
+          cd "$A/tree/clients/desktop-tauri" && CARGO_HOME="$(cygpath -w "$A/cargo-home")" node scripts/build.mjs --release --out out
+          cat "$GITHUB_WORKSPACE"/clients/desktop-tauri/out/*.zip.sha256 out/*.zip.sha256
+          cmp "$GITHUB_WORKSPACE"/clients/desktop-tauri/out/hearthside-*/hearthside/hearthside.exe out/hearthside-*/hearthside/hearthside.exe
+          cmp "$GITHUB_WORKSPACE"/clients/desktop-tauri/out/hearthside-*.zip out/hearthside-*.zip
+      - name: ウィンドウを隠したまま 7 分
+        if: "!cancelled() && contains(env.WHAT, '[soak]')"
+        run: node test/screen.mjs --exe "$PWD/run/test/hearthside.exe" --hidden 7 --never-shown
+      - name: 応答が乱れるサーバーでの CPU の使用率
+        if: "!cancelled() && contains(env.WHAT, '[line]')"
+        run: node test/line.mjs --exe "$PWD/run/test/hearthside.exe"
+
+  look:
+    name: zip の公開前の検査 (Linux)
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with: { path: clients/desktop-tauri/out, key: "${{ needs.windows.outputs.key }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - run: |
+          cd clients/desktop-tauri/out; cat *.zip.sha256; sha256sum -c *.zip.sha256; mapfile -t N < <(tr -d '\r' < builder.txt)
+          ../../../scripts/public-check.sh -v --zip "$PWD"/hearthside-*.zip --name "${N[0]}" --name "${N[1]}"
+
+  # 確かめる人に渡す zip の置き場。リポジトリが非公開のときだけ動き、下書きのリリース tauri-trial に、バージョンごとの名前で足す。公開はしない (下書きの間はタグもできない)。
+  put:
+    name: zip を下書きのリリースに置く
+    needs: [check, windows, look]
+    if: needs.check.outputs.put && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/cache/restore@v6
+        with: { path: clients/desktop-tauri/out, key: "${{ needs.windows.outputs.key }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - working-directory: clients/desktop-tauri/out
+        run: |
+          test "$(gh api "repos/$GH_REPO" --jq .private)" = true
+          test "$(gh release view tauri-trial --json isDraft --jq .isDraft)" = true
+          ZIP="$(ls hearthside-*.zip)"; sha256sum -c "$ZIP.sha256"; cat "$ZIP.sha256"
+          gh release upload tauri-trial "$ZIP" "$ZIP.sha256"
+          gh release view tauri-trial --json isDraft,assets --jq '.isDraft, (.assets[]|"\(.name) \(.size)")'

@@ -118,7 +118,7 @@ url = "http://127.0.0.1:8401"   # アプリの PC から見た URL
 stt = ["app-ears", "ears"]      # この PC で動かしているアプリは app-ears、ほかの端末はサーバーの ears を使う
 ```
 
-Windows アプリでは、`house.json` の `parts` にその PC の部品を書きます (書き方は [clients/desktop/README.md](../clients/desktop/README.md) の「house.json」)。PC の音声認識につながらないときは、その発話からサーバーの音声認識に切り替え、次に接続し直すまで続けます。
+Windows アプリでは、`house.json` の `parts` にその PC の部品を書きます (書き方は [clients/desktop-tauri/README.md](../clients/desktop-tauri/README.md) の「house.json」)。PC の音声認識につながらないときは、その発話からサーバーの音声認識に切り替え、次に接続し直すまで続けます。
 
 自分でクライアントを作るときの流れは次のとおりです。
 
@@ -265,7 +265,7 @@ hearthside-errands done <引き受けID> --summary "ロゴの絵ができたよ�
 
 ## Windows アプリ (`examples/house/house.json`)
 
-Windows アプリの既定値は `clients/desktop/src/main/defaults.mjs` に 1 か所で定義されています。環境ごとの値は [examples/house/house.json](../examples/house/house.json) のような JSON に書き、ビルドのときに `--house` で渡します。
+Windows アプリの既定値は `clients/desktop/src/main/defaults.mjs` に 1 か所で定義されています。環境ごとの値は [examples/house/house.json](../examples/house/house.json) のような JSON に書き、`house.json` という名前で `hearthside.exe` と同じフォルダーに置きます。ビルドのときに `--house` で渡して、zip に入れることもできます。
 
 ```json
 {
@@ -296,7 +296,7 @@ Windows アプリの既定値は `clients/desktop/src/main/defaults.mjs` に 1 �
 - `connect.hint`: 許可外の URL を入れたときに画面へ出す案内文。
 - `connect.moved_from`: サーバーの URL を変えたときに、以前の URL を並べる。アプリに保存された URL がこのどれかなら、起動時に 1 回だけ `connect.url` に替える (利用者が選んだほかの URL は替えない)。`connect.url` も書く。
 - `pages`: 大きいウィンドウなどからブラウザーで開くページのパス (`talk`、`record`)。省略するとボタンを出さない。
-- `build`: `clients/desktop/scripts/build.mjs` が参照する Electron・speech.cpp WASM・Silero VAD の保存先。`speech` と `silero` を書かなければ、`--fetch` で取得した公式の配布物を使う。ビルドのときにアプリの配布物 (`house.json`) からは自動で除かれる。
+- `build`: Electron 版のビルド (`clients/desktop/scripts/build.mjs`) だけが参照する、Electron・speech.cpp WASM・Silero VAD の保存先。`speech` と `silero` を書かなければ、`--fetch` で取得した公式の配布物を使う。ビルドのときにアプリの配布物 (`house.json`) からは自動で除かれる。
 - `app.before`: 以前のバージョンで別のアプリ ID やデータフォルダーを使っていた場合、初回起動時に 1 回だけ設定とトークンを引き継ぐための `[{"id": "...", "dataDir": "..."}]` リスト。
 
 この JSON が正しい形かどうかは、`clients/desktop/src/main/house.mjs` の `readHouse()` と `settle()` で確認できます。
@@ -305,7 +305,7 @@ Windows アプリの既定値は `clients/desktop/src/main/defaults.mjs` に 1 �
 node -e 'import("./clients/desktop/src/main/house.mjs").then(m => console.log(m.settle(m.readHouse("examples/house/house.json"))))'
 ```
 
-Windows アプリのビルドの手順は [clients/desktop/README.md](../clients/desktop/README.md) を参照してください。
+Windows アプリのビルドの手順は [clients/desktop-tauri/README.md](../clients/desktop-tauri/README.md) を参照してください。
 
 ## Python のサーバーに組み込む
 

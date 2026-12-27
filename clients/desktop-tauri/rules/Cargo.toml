@@ -1,0 +1,11 @@
+[package]
+name = "hearthside-rules"
+version = "0.0.0"
+description = "What the Windows app allows, without Windows, so that it can be tested anywhere"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+serde_json = "1"
+url = "2"

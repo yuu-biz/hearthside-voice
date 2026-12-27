@@ -6,11 +6,13 @@
 #   scripts/public-check.sh --all      the same (kept for the callers that said it when the house cut the files out by a list)
 #   scripts/public-check.sh --history  also every file of every commit, every commit's message, and who wrote and committed each
 #                                      (what a public history would show: a finding there means the history is not to go as it is)
-#   scripts/public-check.sh --zip FILE [--known FILE]...
-#                                      a zip that goes public (clients/desktop/scripts/build.mjs --release), not the tree: every file in it, the strings
-#                                      in its programs too (UTF-8 and UTF-16), and the names of this machine and its user. --known: what others
-#                                      published (a zip or a file). A file that is byte for byte in one is not looked at; of a program made from
-#                                      one (companion.exe from electron.exe), only the strings that are not in it
+#   scripts/public-check.sh --zip FILE [--known FILE]... [--name WORD]...
+#                                      a zip that goes public (build.mjs --release of clients/desktop and clients/desktop-tauri), not the tree: every
+#                                      file in it, the strings in its programs too (UTF-8 and UTF-16), and the names of this machine and its user.
+#                                      --known: what others published (a zip or a file). A file that is byte for byte in one is not looked at; of a
+#                                      program made from one (companion.exe from electron.exe), only the strings that are not in it. A program compiled
+#                                      from this repository (hearthside.exe) is looked through whole. --name: one more name to look for (the user or the
+#                                      machine that built it, when that was another one than this)
 #   scripts/public-check.sh -v         also print the matching line (layer 1 only: a line of the private layer is never printed)
 #   PUBLIC_CHECK_EXTRA_FILE=<file>     the private layer: one regular expression per line, "#" starts a comment. Without it, this house's
 #                                      etc/hearthside/public-check-house.patterns is read when it exists (never part of what goes public)
@@ -38,19 +40,21 @@ import zipfile
 args = sys.argv[1:]
 verbose = "-v" in args
 history = "--history" in args
-bundle, known_files, rest = None, [], []
+bundle, known_files, more_names, rest = None, [], [], []
 while args:
     a = args.pop(0)
-    if a in ("--zip", "--known") and args:
+    if a in ("--zip", "--known", "--name") and args:
         if a == "--zip":
             bundle = args.pop(0)
+        elif a == "--name":
+            more_names.append(args.pop(0))
         else:
             known_files.append(args.pop(0))
     else:
         rest.append(a)
 for a in rest:
     if a not in ("-v", "--all", "--history"):
-        print("usage: public-check.sh [--all] [--history] [-v] | --zip FILE [--known FILE]... [-v]", file=sys.stderr)
+        print("usage: public-check.sh [--all] [--history] [-v] | --zip FILE [--known FILE]... [--name WORD]... [-v]", file=sys.stderr)
         sys.exit(2)
 
 # What is let through, and why. Each is the whole word, taken out of a line before the rules look at it.
@@ -253,7 +257,12 @@ def look_history():
 
 # In a zip: the programs that are made from a published one, and the picture that is drawn by code (clients/desktop/src/main/icons.mjs)
 MADE_FROM = {"companion.exe": "electron.exe"}
+OWN = ("hearthside.exe",)  # compiled from this repository
+# What the libraries in it bring, taken out before the rules look: the words of the library that reads Office files and of the table of
+# the brotli format, the marks of Tauri's own scripts, and an "address" that machine code makes by chance (no word of 3 letters on each side)
+OWN_FINE = re.compile(r"\bmini (?:sector|stream|FAT)|<tr>mini\)|'sha256-[A-Za-z0-9+/]{43}='|(?<![A-Za-z0-9._%+-])(?:[A-Za-z0-9._%+-]{1,2}@[A-Za-z0-9.-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]{1,2}\.[A-Za-z0-9.-]+)")
 DRAWN = ("resources/app/icon.ico",)
+COPYRIGHT = re.compile(rb"(?im)^(.*copyright .*?)<[^<>\s]+@[^<>\s]+>")
 TEXT8 = re.compile(rb"[\t\x20-\x7e\x80-\xf4]{5,}")
 TEXT16 = re.compile(rb"(?:[\t\x20-\x7e]\x00|[\x00-\xff][\x30-\x9f]){4,}")
 
@@ -297,7 +306,7 @@ def look_zip(path):
             with open(k, "rb") as f:
                 known[hashlib.sha256(f.read()).hexdigest()] = os.path.basename(k)
     # whoever builds it: this machine's name and the user's (a public name of the project is not one)
-    for what, word in (("machine", socket.gethostname().split(".")[0]), ("user", getpass.getuser()), ("home", os.path.basename(os.path.expanduser("~")))):
+    for what, word in (("machine", socket.gethostname().split(".")[0]), ("user", getpass.getuser()), ("home", os.path.basename(os.path.expanduser("~"))), *(("builder", w) for w in more_names)):
         if len(word) >= 4 and word not in ("root", "runner", "user", "localhost"):
             rules.append((f"this-{what}", re.compile(rf"(?i)(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])")))
     total = same = 0
@@ -318,12 +327,15 @@ def look_zip(path):
             short = i.filename.split("/", 1)[-1]
             if short.endswith((".asar", ".map", ".zip", ".token")) or os.path.basename(short).startswith(".env"):
                 report(i.filename, 0, "file:not-to-be-here")
-            elif MADE_FROM.get(short) in bases or short in DRAWN:
+            elif MADE_FROM.get(short) in bases or short in DRAWN or short in OWN:
                 base = bases.get(MADE_FROM.get(short), b"")
                 found_here = set().union(*(strings(p) for p in (not_in(raw, base) if base else [raw])))
+                if short in OWN:
+                    found_here = {OWN_FINE.sub(" ", t) for t in found_here}
                 look_lines(i.filename, "\n".join(sorted(found_here)), lambda t: t.encode() in base or t.encode("utf-16-le") in base)
             else:
-                look(i.filename, raw)
+                # the text of a library's license names its author, often with an address: published by them, and to be kept as it is
+                look(i.filename, COPYRIGHT.sub(rb"\1", raw) if short.startswith("licenses/") else raw)
     return total, same
 
 

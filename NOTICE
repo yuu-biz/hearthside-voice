@@ -18,17 +18,21 @@ hearthside に同梱するのは、コードと、下の「同梱する物」だ
   Playwright    Apache-2.0             https://github.com/microsoft/playwright (画面の試験)
   NumPy         BSD-3-Clause           https://github.com/numpy/numpy (音声処理の試験。音声合成ワーカーも、利用者の環境のものを使う)
   SciPy         BSD-3-Clause           https://github.com/scipy/scipy (同じ)
+  Tauri         MIT または Apache-2.0  https://github.com/tauri-apps/tauri (Windows アプリの枠組み。exe に入る)
   Electron      MIT                    https://github.com/electron/electron
-                (Windows アプリの実行環境。ビルドのとき、公式の配布物をハッシュで確かめて使う。
+                (0.4.18 までの Windows アプリの実行環境。ビルドのとき、公式の配布物をハッシュで確かめて使う。
                  このリポジトリには含まない。Chromium などのライセンス文は、Electron の配布物に入っている)
 
 == Windows アプリをビルドすると中に入るもの ==
 
   speech.cpp の WebAssembly 版 (0.11.2)  MIT   https://github.com/nyosegawa/speech.cpp
   Silero VAD v6.2 (speech.cpp 用に変換)  MIT   https://github.com/snakers4/silero-vad
-  FFmpeg (Electron に入っている ffmpeg.dll)  LGPL-2.1 以降  https://ffmpeg.org/
-    全部の一覧とライセンスの全文は clients/desktop/licenses/ にあり、ビルドのときにアプリの licenses/ へコピーします。
-    配布用の zip には、Microsoft の d3dcompiler_47.dll を入れません。
+  Rust のライブラリ (Tauri など約 250 個)  MIT、Apache-2.0、MPL-2.0、BSD など
+  WebView2Loader (Microsoft)  BSD 形式  https://www.nuget.org/packages/Microsoft.Web.WebView2
+    全部の一覧とライセンスの全文は、ビルドのときに作り、アプリの licenses/ に入れます
+    (clients/desktop-tauri/scripts/build.mjs、clients/desktop-tauri/licenses/)。WebView2 ランタイムは入れません。
+  0.4.18 までの Electron 版には、このほかに Electron と FFmpeg (ffmpeg.dll、LGPL-2.1 以降、https://ffmpeg.org/) が入ります。
+    一覧とライセンスの全文は clients/desktop/licenses/ にあります。Microsoft の d3dcompiler_47.dll は入れません。
 
 == 呼び出すだけで、同梱しないもの (モデルと実行ファイル) ==
 

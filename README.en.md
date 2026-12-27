@@ -13,7 +13,7 @@ The main README and most documents are in Japanese: [README.md](README.md).
 
 ## Status
 
-- Version: 0.4.36 (server), 0.4.18 (Windows app)
+- Version: 0.4.37 (server), 0.4.19 (Windows app)
 - Language: Japanese only. The wake word, back-channel responses, barge-in, built-in answers and task detection all assume Japanese.
 - Talking by voice needs the Windows app. In a browser, the server offers only an admin page (tasks, history, settings).
 - Tailscale is not required. Nothing extra is needed when the app and the server share a PC; from another machine, use any HTTPS reverse proxy (see "Connecting to the server").
@@ -76,9 +76,9 @@ Set three things in `config.toml`:
 
 ### Install the Windows app
 
-1. From the [releases page](https://github.com/yuu-biz/hearthside-voice/releases), download `companion-<version>-win-x64.zip` and the `.sha256` file of the same name.
-2. In PowerShell, run `Get-FileHash .\companion-<version>-win-x64.zip -Algorithm SHA256` and compare the result with the value in the `.sha256` file. If they differ, do not use the file.
-3. Unzip it and start `companion.exe` in the `companion` folder. The app is not signed, so Windows shows "Windows protected your PC". Choose "More info" → "Run anyway" only if the hash matched and you trust the app.
+1. From the [releases page](https://github.com/yuu-biz/hearthside-voice/releases), download `hearthside-<version>-win-x64.zip` and the `.sha256` file of the same name.
+2. In PowerShell, run `Get-FileHash .\hearthside-<version>-win-x64.zip -Algorithm SHA256` and compare the result with the value in the `.sha256` file. If they differ, do not use the file.
+3. Unzip it and start `hearthside.exe` in the `hearthside` folder. It draws its window with WebView2, which comes with Windows (when it is missing, the app says where to get it). The app is not signed, so Windows shows "Windows protected your PC". Choose "More info" → "Run anyway" only if the hash matched and you trust the app.
 4. Enter the token made by `hearthside token add pc --private-voices` and the server's URL (under 「接続先」), then press 「つなぐ」. The URL is in the table below.
 
 ### Connecting to the server
@@ -113,7 +113,8 @@ If you use `tailscale serve`, you can also open the admin page with your Tailsca
 |---|---|
 | `AGENTS.md` | Instructions for AI agents that install or adapt this project |
 | `server/` | The Python package `hearthside` (server and commands) and its tests |
-| `clients/desktop/` | The Windows app (Electron) |
+| `clients/desktop-tauri/` | The Windows app (Tauri) |
+| `clients/desktop/` | The JavaScript of the Windows app (window, sound, decisions), and the Electron version up to 0.4.18 |
 | `contract/` | The API v1 specification shared by the server and its clients |
 | `docker/` | The Docker image and Compose file |
 | `examples/` | Server configurations (`serve/`, `setups/`), characters and environment-specific settings (`house/`), a minimal external agent (`worker/`) |

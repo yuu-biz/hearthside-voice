@@ -1,6 +1,6 @@
 # 内部の構成
 
-hearthside は、会話エンジンと依頼の記録を 1 つのサーバー (`server/hearthside/`) に置いています。LLM、音声合成 (TTS)、音声認識 (STT)、GPU の排他制御などの周辺部品は、インターフェースを介して差し替えられます。Windows アプリ (`clients/desktop/`) とは、仕様を決めた HTTP と SSE の API (`/api/v1/`) でつなぎます。コードに出てくる名前は [glossary.md](glossary.md) にまとめています。
+hearthside は、会話エンジンと依頼の記録を 1 つのサーバー (`server/hearthside/`) に置いています。LLM、音声合成 (TTS)、音声認識 (STT)、GPU の排他制御などの周辺部品は、インターフェースを介して差し替えられます。Windows アプリ (`clients/desktop-tauri/`) とは、仕様を決めた HTTP と SSE の API (`/api/v1/`) でつなぎます。コードに出てくる名前は [glossary.md](glossary.md) にまとめています。
 
 ## 全体の流れ
 
@@ -191,14 +191,15 @@ Python パッケージ `hearthside` の主なモジュールと役割は次の�
   - 残りの会話 (`conversation/*`) ・依頼 (`errands/*`) ・キャラクター一覧 (`characters`) ・声 (`voices`、`voice`) の API は `hearthside.api.routes` が提供する。スコープ (`generate`・`companion`・`tasks`) は `Auth.need(*scopes)` で確認する。
   - 組み込み先のサーバーは、2 つの `routes()` を自分の FastAPI の app に登録する。
 
-### Windows アプリ側 (`clients/desktop/`)
+### Windows アプリ側 (`clients/desktop-tauri/`、`clients/desktop/`)
 
-Windows アプリは 3 層に分かれている ([clients/desktop/README.md](../clients/desktop/README.md))。
+Windows アプリは 3 層に分かれている ([clients/desktop-tauri/README.md](../clients/desktop-tauri/README.md))。中核部分と画面は、0.4.18 までの Electron 版と同じファイルを使う。
 
 | 層 | 場所 | 役割 |
 |---|---|---|
-| 中核部分 | `clients/desktop/src/core/` | Electron に依存しない純粋な Node モジュール (`api.mjs`、`brain.mjs`、`calls.mjs`、`chat.mjs`、`ears.mjs`、`finish.mjs`、`player.mjs`、`remote.mjs`、`voiced.mjs`、`devices.mjs`、`counts.mjs`、`wave.mjs`) |
-| メインプロセス | `clients/desktop/src/main/` | トレイ、通知、ロック・スリープ監視、DPAPI トークン保管 (`store.mjs`)、既定値と `house.json` の合成 (`defaults.mjs`、`house.mjs`)、前フォルダー引き継ぎ (`carry.mjs`)、IPC 検証 (`rules.mjs`、`preload.cjs`)、ログ (`log.mjs`) |
+| 中核部分 | `clients/desktop/src/core/` | Tauri にも Electron にも依存しないモジュール (`api.mjs`、`brain.mjs`、`calls.mjs`、`chat.mjs`、`ears.mjs`、`finish.mjs`、`player.mjs`、`remote.mjs`、`voiced.mjs`、`devices.mjs`、`counts.mjs`、`wave.mjs`) |
+| 本体 (Rust) | `clients/desktop-tauri/src/`、`clients/desktop-tauri/rules/` | トレイ、通知、ロック・スリープ監視、DPAPI トークン保管、`house.json` の読み込み、前のバージョンからの引き継ぎ、サーバーとの通信、呼べる API の制限、ログ。画面との間は `clients/desktop-tauri/host/host.mjs` がつなぐ |
+| Electron 版のメインプロセス | `clients/desktop/src/main/` | トレイ、通知、ロック・スリープ監視、DPAPI トークン保管 (`store.mjs`)、既定値と `house.json` の合成 (`defaults.mjs`、`house.mjs`)、前フォルダー引き継ぎ (`carry.mjs`)、IPC 検証 (`rules.mjs`、`preload.cjs`)、ログ (`log.mjs`) |
 | 画面 | `clients/desktop/src/ui/` | 小さいウィンドウ・大きいウィンドウ・設定画面 (`index.html`、`panel.mjs`、`full.mjs`)、マイク収録 (`capture-worklet.js`)、クライアント側 Silero VAD (`vad-worker.mjs`) |
 
-画面 (renderer) は `contextIsolation` と `sandbox` が有効で、サーバーとの通信はすべてメインプロセス経由で行う。呼び出し名と引数の制限は `src/core/calls.mjs` を正本にして `remote.mjs` と `rules.mjs` が共有している。
+サーバーとの通信は、すべて本体を通して行う。画面はトークンを受け取らず、ネットワークにも直接はつながらない。画面が呼べる API は `clients/desktop/src/core/calls.mjs` の表を正本にし、Tauri 版では Rust の側がメソッド、パス、大きさを調べる。Electron 版では `remote.mjs` と `rules.mjs` が、呼び出し名と引数を同じ表で調べる。

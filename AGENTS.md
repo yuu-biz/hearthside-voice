@@ -105,23 +105,23 @@ hearthside serve                                                 # 別の端末�
 
 アプリは Windows (x64) で動きます。インストーラーと署名はありません。手元で操作できるのがサーバーのマシンだけなら、下の手順を利用者に伝えます。
 
-1. 利用者に、ダウンロードするファイル (約 146 MB)、配布元、保存先を示して、進めてよいか聞く。
-2. https://github.com/yuu-biz/hearthside-voice/releases から、`companion-<アプリのバージョン>-win-x64.zip` と `companion-<アプリのバージョン>-win-x64.zip.sha256` をダウンロードする。バージョンは [README.md](README.md) の「いまの状態」にある。ほかのサイトの zip は使わない。
+1. 利用者に、ダウンロードするファイル (約 3 MB)、配布元、保存先を示して、進めてよいか聞く。
+2. https://github.com/yuu-biz/hearthside-voice/releases から、`hearthside-<アプリのバージョン>-win-x64.zip` と `hearthside-<アプリのバージョン>-win-x64.zip.sha256` をダウンロードする。バージョンは [README.md](README.md) の「いまの状態」にある。ほかのサイトの zip は使わない。
 3. SHA-256 を照合する。違ったら展開せず、利用者に伝える。
 
    ```powershell
-   $zip = "companion-<アプリのバージョン>-win-x64.zip"
+   $zip = "hearthside-<アプリのバージョン>-win-x64.zip"
    (Get-FileHash $zip -Algorithm SHA256).Hash -eq (Get-Content "$zip.sha256").Split(" ")[0]   # True なら一致
    ```
 
-4. 利用者が選んだ場所に展開する (`Expand-Archive $zip -DestinationPath <場所>`)。更新のときは、アプリを終了してから、同じ場所に上書きする (`-Force`)。
-5. `companion\companion.exe` の起動は利用者に頼む。署名がないので、「Windows によって PC が保護されました」という警告が出ることを先に伝える。SHA-256 が一致していて、利用者がこのアプリを信頼するときだけ、利用者が「詳細情報」→「実行」を選ぶ。代わりに押さない。警告を出す機能やウイルス対策を無効にしない。
+4. 利用者が選んだ場所に展開する (`Expand-Archive $zip -DestinationPath <場所>`)。更新のときは、アプリを終了してから、同じ場所に上書きする (`-Force`)。0.4.18 までのアプリ (`companion.exe`) から替えるときは、別の場所に展開する。設定とトークンは、初回の起動で引き継ぐ。
+5. `hearthside\hearthside.exe` の起動は利用者に頼む。「WebView2 ランタイム」がないと表示されたら、表示された Microsoft のページからのインストールを利用者に頼む。署名がないので、「Windows によって PC が保護されました」という警告が出ることを先に伝える。SHA-256 が一致していて、利用者がこのアプリを信頼するときだけ、利用者が「詳細情報」→「実行」を選ぶ。代わりに押さない。警告を出す機能やウイルス対策を無効にしない。
 6. 接続に必要な 2 つを利用者に伝える。
    - トークン: `~/.config/hearthside/pc.token` の中身。画面や会話に出さず、ファイルの場所を伝えて、利用者にアプリへ入力してもらう。
    - 接続先の URL: サーバーがアプリと同じ PC (WSL2 など。動作は未確認) なら `http://127.0.0.1:8395`。別のマシンなら `https://` の URL が必要で、サーバーの前段に `tailscale serve` などを置く ([docs/serve.md](docs/serve.md))。この設定は、利用者に聞いてから行う。
 7. 利用者に、Windows の「設定」→「プライバシーとセキュリティ」→「マイク」でデスクトップ アプリのマイクが許可されていることを確かめてもらい、「ねえ、ルナ」と話しかけてもらう。
 
-詳しい使い方、更新、消し方は [clients/desktop/README.md](clients/desktop/README.md) にあります。
+詳しい使い方、更新、消し方は [clients/desktop-tauri/README.md](clients/desktop-tauri/README.md) にあります。
 
 ## 7. うまくいかないとき
 

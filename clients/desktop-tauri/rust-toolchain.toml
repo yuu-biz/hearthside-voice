@@ -1,0 +1,4 @@
+# The same compiler for the same exe (scripts/build.mjs)
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

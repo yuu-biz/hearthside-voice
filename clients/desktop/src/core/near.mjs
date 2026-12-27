@@ -38,7 +38,12 @@ export function loudest(pcm, rate = 16000) {
   return best ? Math.round(20 * Math.log10(Math.sqrt(best) / 32768) * 10) / 10 : -120;
 }
 
-const base64 = (bytes) => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+// btoa, not Buffer: the Tauri version runs this in the window
+const base64 = (bytes) => {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  return btoa(s);
+};
 
 export class Near {
   // parts: [{ name, kind, url, token }] (house.json parts, with the token read from its file); note(what, words): the app's log (no text)

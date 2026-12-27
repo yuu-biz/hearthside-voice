@@ -12,7 +12,8 @@
 | 結合 | ダミー部品のサーバーに、アプリの中核部分を HTTP でつなぎ、仕様にある API をすべて呼ぶ | `server/tests/layers/test_through.py`、`clients/desktop/test/through-client.mjs` | `make test-through` |
 | インストールと削除 | 試験用のホームディレクトリにインストールし、サーバーの応答と、削除後に利用者のデータ・モデル・設定が残ることを確かめる。パッケージを取得する | `server/tests/layers/test_install.py` | `make test-install` |
 | Docker | 公開するポートが 127.0.0.1 だけか、イメージのバージョンの固定、root で動かないこと。`make test-docker` では、お試し構成をビルドして 1 往復の会話もする | `server/tests/layers/test_docker.py` | `make test-python`、`make test-docker` |
-| 画面 | Linux の仮想画面 (xvfb) で Electron を動かし、設定などの操作を 1 つずつ行う。サーバーへの呼び出し、設定の保存、再起動後の読み込み、ログを調べる | `clients/desktop/test/screen/screen.mjs` | `make test-screen` (`xvfb-run` と Electron が必要。[clients/desktop/README.md](../clients/desktop/README.md)) |
+| 画面 | Linux の仮想画面 (xvfb) で Electron を動かし、設定などの操作を 1 つずつ行う。サーバーへの呼び出し、設定の保存、再起動後の読み込み、ログを調べる | `clients/desktop/test/screen/flow.mjs` (操作と確認。Tauri 版と共用)、`screen.mjs` | `make test-screen` (`xvfb-run` と Electron が必要。[clients/desktop/README.md](../clients/desktop/README.md)) |
+| Windows アプリの Tauri 版 | 許可と判断の規則 (Rust)、Electron 版と同じ画面の試験、前のバージョンからの引き継ぎ、二重起動 | `clients/desktop-tauri/rules/`、`clients/desktop-tauri/test/` | GitHub Actions の `desktop-tauri` ([clients/desktop-tauri/README.md](../clients/desktop-tauri/README.md)) |
 | 公開前の検査 | 公開してはいけない文字列やファイルがないか | `scripts/public-check.sh` | `make public-check` |
 
 `make test` は、単体、API の仕様、結合、公開前の検査をまとめて実行します。マシンの負荷を抑えるときは `make NICE="nice -n 19" test` とします。
@@ -36,7 +37,7 @@
 
 `scripts/public-branch.sh [--ref タグ]` は、指定した版のファイルから、履歴を含まない 1 コミットのブランチ `public/<版>` を手元に作ります。検査で何も見つからないときだけ作り、push はしません。公開しない文書は、`.gitattributes` に `export-ignore` と書いて外します。公開する文書がその名前を挙げていると、検査が `doc:not-exported` で失敗します。
 
-`scripts/public-check.sh --zip アプリの.zip --known 元の配布物...` は、Windows アプリの zip の中身を同じ規則で調べます。プログラムの中の文字列 (UTF-8 と UTF-16)、ビルドしたマシンと利用者の名前も探します。`--known` で渡した公式の配布物と 1 バイトも違わないファイルは、調べません。`clients/desktop/scripts/build.mjs --release` が、この検査まで行います。
+`scripts/public-check.sh --zip アプリの.zip --known 元の配布物...` は、Windows アプリの zip の中身を同じ規則で調べます。プログラムの中の文字列 (UTF-8 と UTF-16)、ビルドしたマシンと利用者の名前も探します。`--known` で渡した公式の配布物と 1 バイトも違わないファイルは、調べません。リポジトリからビルドした `hearthside.exe` は、全体を調べます。別のマシンでビルドした zip では、そのマシンと利用者の名前を `--name` で渡します。GitHub Actions の `desktop-tauri` が、できた zip をこの方法で検査します (Electron 版では `clients/desktop/scripts/build.mjs --release` が検査まで行います)。
 
 ## GitHub Actions
 
@@ -46,12 +47,14 @@
 - **Windows アプリ**: 単体、API の仕様、画面
 - **Docker**: お試し構成のビルドと会話 1 往復
 
+`.github/workflows/desktop-tauri.yml` は、Windows アプリの Tauri 版に関わる変更の push で動きます。Windows の job はコミットの説明に `[windows]` があるときだけ動きます。
+
 実行時間は job ごとに 1 分単位で切り上げて数えられるので、細かい job には分けていません。
 
 ## 自動では確かめていないこと
 
 | 内容 | 理由と確かめ方 |
 |---|---|
-| Windows の実機 (エコー除去、トレイ、DPAPI、自動起動) | CI では確かめられないので、バージョンごとに手作業で確かめる。Linux の画面の試験は、トークンの暗号化に DPAPI を使わない |
+| Windows の実機 (エコー除去、トレイ、DPAPI、自動起動) | CI では確かめられないので、バージョンごとに手作業で確かめる ([clients/desktop-tauri/CHECK.md](../clients/desktop-tauri/CHECK.md))。Linux の画面の試験は、トークンの暗号化に DPAPI を使わない |
 | macOS でのサーバー | 未確認 |
 | 会話の質 (`hearthside-talk-eval`) | GPU と LLM が必要なので CI では動かさない。評価用の会話は `examples/house/talk-eval/` にある |

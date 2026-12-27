@@ -55,6 +55,26 @@ class PublicCheckZip(unittest.TestCase):
                 self.assertEqual(code, 1, out)
                 self.assertIn(what.strip(), out)
 
+    def test_a_program_compiled_here_is_looked_through_whole(self):
+        exe, text = random.Random(3).randbytes(4096) + b"\0" * 512, ("Copyright (c) 2016 Some One <" + MAIL + ">\n").encode()
+        fine = {"hearthside/hearthside.exe": exe + b"hearthside", "hearthside/licenses/rust-crates.txt": text}
+
+        def check(files, *more):
+            r = subprocess.run([SCRIPT, "--zip", self.zip("app.zip", {**fine, **files}), *more], capture_output=True, text=True, env={**os.environ, "PUBLIC_CHECK_EXTRA_FILE": ""})
+            return r.returncode, r.stdout
+        self.assertEqual(check({})[0], 0, check({})[1])
+        for what, files in {
+            "path:home-folder": {"hearthside/hearthside.exe": exe + HOME.encode()},
+            "path:home-folder ": {"hearthside/hearthside.exe": exe + b"\1" + HOME.encode("utf-16-le")},
+            "this-builder": {"hearthside/hearthside.exe": exe + b"D:/x/somebuilder/y"},
+            "secret:email": {"hearthside/licenses/README.txt": MAIL.encode()},
+            "secret:email ": {"hearthside/README.txt": text},
+        }.items():
+            with self.subTest(what):
+                code, out = check(files, "--name", "somebuilder")
+                self.assertEqual(code, 1, out)
+                self.assertIn(what.strip(), out)
+
     def test_a_file_that_is_not_a_zip_stops_it(self):
         p = os.path.join(self.dir, "x.zip")
         with open(p, "w") as f:

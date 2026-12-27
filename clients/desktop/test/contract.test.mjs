@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server, STREAMS } from "../src/core/api.mjs";
-import { NAMES } from "../src/core/calls.mjs";
+import { NAMES, PATHS } from "../src/core/calls.mjs";
 import { Server as Server0311 } from "./frozen/api-0.3.11.mjs";  // the app of before
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -147,4 +147,20 @@ test("a file of an errand's result: the address the record gives (the contract's
   assert.deepEqual(r.seen.map((c) => `${c.method} ${c.path}`), ok.map((u) => `GET ${BASE}/${u}`));
   for (const c of r.seen) assert.equal(find(c.method, c.path, c.path.includes("/companion/") ? "legacy" : "new").length, 1, c.path);
   for (const u of ["../admin", "errands/e1/files/../../x", "errands/e1/files", "errands/e1/files/1?x", "http://example.com/", "errands/e1/files/a", "settings"]) await assert.rejects(app.file(u), /おかしい/, u);
+});
+
+test("the table of paths (calls.mjs PATHS, what the Tauri version lets the window ask for) is what the app asks for, and nothing more", async () => {
+  const r = recorder(), app = new Server({ url: "http://server.example", token: "k", fetch: r.fetch });
+  const clips = ["conversation/audio/a.wav", "device/clips/a", "timers/t1/audio", "companion/audio/a.wav", "companion/desk/clips/a", "companion/desk/timers/t1/audio", "companion/timers/t1/audio"];
+  for (const u of clips) await app.clip(u);
+  for (const u of ["errands/e1.ab/files/1", "companion/errands/e1.ab/files/1"]) await app.file(u);
+  await app.declareParts(["ears"]); await app.wakeText("x", 1); await app.heardText("x", 1);
+  const seen = [...await callAll(Server), ...r.seen], used = new Set();
+  const match = (p) => new RegExp("^" + BASE + "/" + p.replaceAll("*", "[\\w.-]+") + "$");
+  for (const c of seen) {
+    const found = PATHS.filter(([m, p, kind]) => m === c.method && match(p).test(c.path) && (kind === "sound") === c.audio);
+    assert.ok(found.length >= 1, `${c.method} ${c.path}: not in PATHS`);
+    found.forEach((x) => used.add(x));
+  }
+  assert.deepEqual(PATHS.filter((x) => !used.has(x)), [], "in PATHS, and never asked for");
 });
