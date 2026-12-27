@@ -13,9 +13,10 @@ The main README and most documents are in Japanese: [README.md](README.md).
 
 ## Status
 
-- Version: 0.4.34 (server), 0.4.18 (Windows app)
+- Version: 0.4.36 (server), 0.4.18 (Windows app)
 - Language: Japanese only. The wake word, back-channel responses, barge-in, built-in answers and task detection all assume Japanese.
 - Talking by voice needs the Windows app. In a browser, the server offers only an admin page (tasks, history, settings).
+- Tailscale is not required. Nothing extra is needed when the app and the server share a PC; from another machine, use any HTTPS reverse proxy (see "Connecting to the server").
 - The Windows app (x64) is a zip on the [GitHub releases page](https://github.com/yuu-biz/hearthside-voice/releases). It has no installer and is not code-signed.
 - Automated tests run on Linux only. The install script supports macOS, but the server has not been tested there.
 
@@ -78,7 +79,20 @@ Set three things in `config.toml`:
 1. From the [releases page](https://github.com/yuu-biz/hearthside-voice/releases), download `companion-<version>-win-x64.zip` and the `.sha256` file of the same name.
 2. In PowerShell, run `Get-FileHash .\companion-<version>-win-x64.zip -Algorithm SHA256` and compare the result with the value in the `.sha256` file. If they differ, do not use the file.
 3. Unzip it and start `companion.exe` in the `companion` folder. The app is not signed, so Windows shows "Windows protected your PC". Choose "More info" → "Run anyway" only if the hash matched and you trust the app.
-4. Enter the token made by `hearthside token add pc --private-voices` and the server's URL (under 「接続先」), then press 「つなぐ」. The URL is `http://127.0.0.1:8395` when the server runs on the same PC. For a server on another machine, use an `https://` URL through a reverse proxy such as `tailscale serve` ([docs/serve.md](docs/serve.md)).
+4. Enter the token made by `hearthside token add pc --private-voices` and the server's URL (under 「接続先」), then press 「つなぐ」. The URL is in the table below.
+
+### Connecting to the server
+
+Tailscale is not required.
+
+| Where the server is | What you need | URL |
+|---|---|---|
+| The same PC as the app (WSL2, for example; not tested) | A token | `http://127.0.0.1:8395` |
+| Another machine | A token, and an HTTPS reverse proxy in front of the server (Caddy, nginx, `tailscale serve`, ...) | An `https://` URL |
+
+If you use `tailscale serve`, you can also open the admin page with your Tailscale login name instead of a token. This is optional. [docs/serve.md](docs/serve.md) (in Japanese) has a Caddy example and explains how to register a login name.
+
+### Where to run each part
 
 [examples/setups/](examples/setups/README.md) has sample configurations for four layouts: everything on one GPU server, speech parts on another machine, speech recognition on the app's PC, and one machine without a GPU.
 

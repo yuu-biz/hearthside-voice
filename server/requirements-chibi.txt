@@ -1,0 +1,9 @@
+# 速い声 (voice_worker/companion_tts_chibi.py) の専用の Python 環境に入れる物 (docs/models.md 「速い声 (chibi-tts)」)。サーバーの
+# 環境とは分けて作る。声を作る (学習する) ための物は入れない。動作を確かめた組み合わせ: Python 3.12、CPU。
+torch==2.10.0
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+safetensors==0.8.0
+chibi-yomi @ git+https://github.com/simulacra-inc/chibi-yomi.git@14a55e047fb4457ca527c20e04637280786b8268
+chibi-tts @ git+https://github.com/simulacra-inc/chibi-tts.git@3434ee5d6ce0ce844a524ae7e73387c321b34867

@@ -19,6 +19,7 @@ hearthside models remove stt-haas              # 消す (保存先のフォル�
 | `stt-haas` | 音声認識 | 626 MB | Apache-2.0 | Haas-ja v1.0 dialogue 616M、Q8_0 の GGUF |
 | `stt-haas-small` | 音声認識 | 336 MB | Apache-2.0 | 同じモデルの Q4_K (アプリの PC の CPU 向け) |
 | `tts-irodori` | 音声合成 | 4.8 GB | MIT | Irodori-TTS v5 Small と、音声コーデック Semantic-DACVAE-Japanese-32dim (Hugging Face のキャッシュと同じ形で保存する) |
+| `tts-chibi` | 音声合成 | 57 MB | Apache-2.0 | CPU で動く小さいモデル chibi-tts Small と、読みを決める chibi-yomi (下の「速い声」) |
 
 どれも、配布元のコミットかバージョンを固定しています。新しくするときは、`models.toml` の URL、サイズ、SHA-256 を書き換えます。ライセンスは配布元の表示を書き写したものです。使う前に配布元で確かめてください。
 
@@ -68,3 +69,29 @@ RTX 4070 Ti (12 GB) 1 枚で、LLM の一部を CPU で動かしながら、短�
 - 取得済みで SHA-256 が合うファイルは、取得し直しません。
 - zip は、中のファイルが展開先のフォルダーの外に出ないことを確かめながら展開します。
 - リストに書けるのは、保存先の中の相対パスと https の URL だけです (`..` や絶対パスがあれば、リストを読む時点で止まります)。
+
+## 速い声 (chibi-tts) を足す
+
+いつもの声はそのままで、返事の出だしが早い声を、声の一覧に足せます。CPU だけで動き、GPU のメモリは使いません。その代わり、話し方の指示と感情のタグは効きません。
+
+1. 専用の Python 環境を作ります (Python 3.11 以上。動作を確かめたのは 3.12)。サーバーの環境や Irodori-TTS の環境とは分けます。PyTorch を含むので、数 GB になります。
+
+   ```sh
+   python3.12 -m venv ~/chibi-env
+   ~/chibi-env/bin/pip install -r server/requirements-chibi.txt
+   ```
+
+2. `hearthside models fetch tts-chibi` でモデルを取得します (57 MB)。入っている声は、配布元の `yamato` と `mio` です。キャラクターの声にするには、[chibi-tts](https://github.com/simulacra-inc/chibi-tts) の手順でその声を足したモデルを作り、`model` をそのフォルダーにします。本人の許可がない声は使わないでください。
+3. `[companion]` に、足す声を書きます。項目の意味は [docs/house-config.md](house-config.md) の「速い声」にあります。
+
+```toml
+[companion.light_voices.luna-fast]
+label = "ルナ (速い)"
+character = "luna"                                # このキャラクターのときだけ、一覧に出る
+python = "~/chibi-env/bin/python"
+model = "<モデルのフォルダー>"
+yomi = "<表示された yomi の値>"
+voice = "yamato"                                  # モデルに入っている声の名前
+```
+
+サーバーを再起動すると、声の一覧に出ます。選ぶまでは、いつもの声のままです。

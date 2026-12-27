@@ -70,6 +70,36 @@ test("the GPU is busy: the fixed line and the reason, told when it is free, noth
   d.b.unblock(); d.b.event({ type: "gpu", busy: false }); assert.equal(d.log.notices.length, 2);  // no longer waited for
 });
 
+test("spoken over while waiting for the call: the fixed line goes on, and the next talk has its voice", async () => {
+  const d = up(desk({ out: player(300) })), ready = d.api.summons;
+  d.api.summons = { state: "busy", message: "使用中", say: [{ text: "ごめんね", url: "busy" }], answer: null };
+  await d.b.heard(call(), about("wait"));
+  await until(() => d.out.heard.includes("busy"));
+  d.out.pause();  // the ears: someone speaks over it
+  await d.b.heard({ action: "none" }, about("wait", { barged: true, playing: true }));  // not to her: read on
+  assert.equal(d.out.paused, false);
+  await until(() => !d.out.playing());
+  await d.b.heard(call(), about("wait"));
+  await until(() => d.out.playing());
+  d.out.pause(); d.api.summons = ready;
+  await d.b.heard(call("今日は疲れた。"), about("wait", { barged: true, playing: true }));  // the call: what is left of the line is dropped
+  await until(() => d.out.heard.includes("a1"));
+  assert.deepEqual(d.out.heard, ["busy", "busy", "busy", "a0", "a1"]);  // the first one twice: where it was stopped, it went on
+});
+
+test("spoken over while it gets ready, and refused meanwhile: the voice does not stay stopped", async () => {
+  const d = up(desk({ out: player(300) }));
+  d.api.summons = { state: "starting", say: [{ text: "ちょっと待ってね", url: "wait" }] };
+  await d.b.heard(call(), about("wait"));
+  await until(() => d.out.heard.includes("wait"));
+  d.out.pause();
+  d.b.lines = { busy: [{ text: "ごめんね", url: "busy" }] };
+  d.b.event({ type: "state", state: "error", code: "gpu_busy", error: "使用中" });
+  await d.b.heard(line("あのね。"), about("talk", { barged: true, playing: true, clear: true }));
+  await until(() => d.out.heard.includes("busy"));
+  assert.equal(d.out.paused, false);
+});
+
 test("taken while the server was getting ready: the same as busy, not a failure", async () => {
   const d = up(desk());
   d.api.summons = { state: "starting", say: [] };

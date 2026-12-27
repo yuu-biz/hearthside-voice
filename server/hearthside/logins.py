@@ -40,9 +40,24 @@ def _hex6(host, port):
     return "".join(f"{struct.unpack('<I', raw[i:i + 4])[0]:08X}" for i in range(0, 16, 4)) + f":{port:04X}"
 
 
+def _read(path):
+    with open(path) as f:
+        return f.read()
+
+
+def _owner_in(table, want):
+    """The uid of the row whose (local, remote) is want, in the text of /proc/net/tcp; None when the row does not tell whose
+    socket it is; LookupError when there is no such row. Only an established connection (01) that a program holds counts."""
+    for line in table.splitlines()[1:]:
+        p = line.split()
+        if len(p) > 9 and (p[1], p[2]) == want:
+            return int(p[7]) if p[3] == "01" and int(p[9]) != 0 else None
+    raise LookupError("not listed")
+
+
 def peer_uid(client, server, proc="/proc/net"):
     """The uid of the local process whose socket made the connection client -> server (loopback only), from /proc/net/tcp
-    (or tcp6); None when it cannot be told."""
+    (or tcp6); None when it cannot be told, and None is never believed."""
     if not client or not server:
         return None
     try:
@@ -56,12 +71,12 @@ def peer_uid(client, server, proc="/proc/net"):
             want, table = (_hex4(client[0], int(client[1])), _hex4(server[0], int(server[1]))), "tcp"
         else:
             want, table = (_hex6(client[0], int(client[1])), _hex6(server[0], int(server[1]))), "tcp6"
-        with open(f"{proc}/{table}") as f:
-            for line in f.readlines()[1:]:
-                p = line.split()
-                if (p[1], p[2]) == want:
-                    return int(p[7])
-    except (OSError, ValueError, IndexError):
+        for _ in range(3):  # the table changes while it is read, and a row can be missed
+            try:
+                return _owner_in(_read(f"{proc}/{table}"), want)
+            except LookupError:
+                continue
+    except (OSError, ValueError):
         return None
     return None
 

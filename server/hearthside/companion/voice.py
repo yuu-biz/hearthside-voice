@@ -197,18 +197,40 @@ class VoiceChoiceMixin:
         return {"name": self.OWN, "path": self.house.voices.latent(c["voice_file"], reading), "source": "character", "private": False, "latent": True,
                 "label": f"{c['name']}の声（{os.path.basename(os.path.dirname(c['voice_file'])) or 'キャラの声'}）", "seconds": None}
 
+    def _light(self, name):
+        """The light voice of this name (light.py), when it is this character's and its files are there."""
+        x = self.lights.get(name)
+        return x if x and x.character == self.character["id"] and x.there() else None
+
     def _voice_info(self, name):
+        if x := self._light(name):
+            return {**x.view(), "path": x.ref(), "latent": True}  # latent: not a recording to be cut
         return self.own_voice() if name == self.OWN else self.voices.info(name)
 
     def _load_voice_choice(self):
         try:
             with open(self._voice_file(), encoding="utf-8") as f:
-                return str(json.load(f).get("name") or "")
+                d = json.load(f)
+            name = str(d.get("name") or "")
+            return self._usual_voice() if d.get("light") and not self._light(name) else name  # the light voice is gone: as if none was chosen
         except (OSError, ValueError, AttributeError):
-            c = self.character  # not chosen yet: the character's own, else one the profile names, else [companion] voice
-            if c.get("voice_file") or c.get("voice"):
-                return self.OWN if self.own_voice() else str(c.get("voice") or "")
-            return str(self.s.get("voice") or "")
+            return self._usual_voice()
+
+    def _usual_voice(self):
+        c = self.character  # not chosen yet: the character's own, else one the profile names, else [companion] voice
+        if c.get("voice_file") or c.get("voice"):
+            return self.OWN if self.own_voice() else str(c.get("voice") or "")
+        return str(self.s.get("voice") or "")
+
+    def _usual_ref(self):
+        """The reference that speaks for a light voice that cannot (never a private one: who listens is not known here)."""
+        v = self._voice_info(self._usual_voice())
+        if not v or v["private"]:
+            return None
+        return v["path"] if v.get("latent") else self._short_ref(v["path"])
+
+    def _chosen_light(self):
+        return self._light(self.voice_name)
 
     def _latents(self):
         """Whether the voice's worker takes a latent reference: companion_tts.py does, the others (MF) want a WAV."""
@@ -218,15 +240,21 @@ class VoiceChoiceMixin:
         """The voices this client may choose: the character's own first (name ""), then the house's voices."""
         own = {"name": "", "label": f"{self.character['name']}の声（説明から作る）", "source": "caption", "private": False}
         mine = self.own_voice()
-        return [own] + ([{k: mine.get(k) for k in ("name", "label", "source", "private", "seconds")}] if mine else []) + [{k: v.get(k) for k in ("name", "label", "source", "private", "seconds")} for v in self.voices.list(private_ok, latent=self._latents())]
+        return [own] + ([{k: mine.get(k) for k in ("name", "label", "source", "private", "seconds")}] if mine else []) + [x.view() for n, x in self.lights.items() if self._light(n)] + [{k: v.get(k) for k in ("name", "label", "source", "private", "seconds")} for v in self.voices.list(private_ok, latent=self._latents())]
 
     def set_voice(self, name, private_ok):
         name = name or ""
-        if name and not (self.own_voice() if name == self.OWN else self.voices.path(name, private_ok, latent=self._latents())):
+        light = self._light(name)
+        if light and self.state == "ready" and self.voice:  # ready first, then chosen: when it does not start, the voice stays
+            try:
+                self.voice.ready(light)
+            except CompanionError as e:
+                raise CompanionError("part_failed", f"「{light.label}」の準備ができませんでした: {e}", 409) from None
+        if name and not light and not (self.own_voice() if name == self.OWN else self.voices.path(name, private_ok, latent=self._latents())):
             raise CompanionError("unknown_voice", f"声 {name!r} はありません (または使えません)", 404)
         fd = os.open(self._voice_file(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump({"name": name, "t": time.time()}, f, ensure_ascii=False)
+            json.dump({"name": name, "t": time.time(), **({"light": True} if light else {})}, f, ensure_ascii=False)
         self.voice_name = name
         self.logf(f"companion voice: {name or '(caption)'}")
         if self.state == "ready":
@@ -237,6 +265,8 @@ class VoiceChoiceMixin:
         """(the reference, a WAV or a latent of the house's voices, or None; the name used). A private voice is not used for a client without private_voices:
         it gets the character's own voice instead (so a client without private_voices never makes speech with someone's recording)."""
         v = self._voice_info(self.voice_name) if self.voice_name else None
+        if not v and self.voice_name in self.lights:  # its files went away in use
+            v = self._voice_info(self._usual_voice())
         if not v or (v["private"] and not private_ok):
             return None, ""
         cut = make and not v.get("latent")  # the worker cuts a latent to the same length itself
@@ -272,4 +302,4 @@ class VoiceChoiceMixin:
         _, used = self.voice_ref(private_ok, make=False)
         v = self._voice_info(self.voice_name) if self.voice_name else None
         return {"name": self.voice_name if (not v or private_ok or not v["private"]) else "", "used": used,
-                "missing": bool(self.voice_name and not v)}
+                "missing": bool(self.voice_name and not v), **({"style": False, "note": v["note"]} if v and v.get("source") == "light" else {})}

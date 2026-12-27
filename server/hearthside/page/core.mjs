@@ -47,6 +47,11 @@ export function headers(token, method = "GET", json = false) {
 export function words(status, body) {
   if (status === 401) return "入れません。オーナーのトークンを入れてください。";
   if (status === 403) return body?.error?.message ? `このトークンではできません（${body.error.message}）` : "このトークンではできません。";
+  if (status === 409 && body?.error?.code === "part_failed") return body.error.message;
   if (status === 409) return "もう変わっていました。読み直します。";
   return body?.error?.message || `サーバーが断りました（${status}）`;
 }
+
+// a voice of GET /voices in the list, and what is to be known of it when it is chosen (a light voice: the ways of speaking do nothing)
+export const voiceLabel = (v) => v.label || v.name;
+export const voiceNote = (v) => (v?.style === false ? `${v.label}: ${v.note || "話し方の指示と感情のタグは効きません"}。` : "");

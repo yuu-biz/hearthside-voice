@@ -2,7 +2,7 @@
 // the DOM. It lives with the server; the tests of the JavaScript live here.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { actions, headers, lines, oldest, order, sizeText, words } from "../../../server/hearthside/page/core.mjs";
+import { actions, headers, lines, oldest, order, sizeText, voiceLabel, voiceNote, words } from "../../../server/hearthside/page/core.mjs";
 
 test("errands: those to answer first, then those under way, then the newest finished", () => {
   const got = order([
@@ -41,4 +41,11 @@ test("sizes and the words of errors", () => {
   assert.match(words(401), /トークン/);
   assert.match(words(403, { error: { message: "needs tasks" } }), /needs tasks/);
   assert.match(words(500, null), /500/);
+});
+
+test("a light voice says what does nothing with it; the others say nothing", () => {
+  assert.equal(voiceLabel({ name: "a", label: "" }), "a");
+  assert.equal(voiceNote({ name: "a", label: "いつもの声" }), "");
+  assert.match(voiceNote({ name: "b", label: "ルナ (速い)", style: false, note: "話し方の指示と感情のタグは効きません" }), /^ルナ \(速い\): .*効きません。$/);
+  assert.match(words(409, { error: { code: "part_failed", message: "準備ができませんでした" } }), /準備/);
 });

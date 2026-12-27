@@ -54,8 +54,12 @@ class Package(unittest.TestCase):
                 with open(os.path.join(REPO, name), encoding="utf-8") as f:
                     text = f.read()
                 self.assertEqual(re.search(rx, text).group(1), hearthside.__version__)
+        # the tag to install from: the last version that went public (it has its release notes), not one that is only here yet
+        number = lambda v: tuple(map(int, v.split(".")))  # noqa: E731
+        public = max((f[:-3] for f in os.listdir(os.path.join(REPO, "docs", "release-notes")) if re.fullmatch(r"\d+\.\d+\.\d+\.md", f)), key=number)
         with open(os.path.join(REPO, "README.md"), encoding="utf-8") as f:
-            self.assertIn(f"@v{hearthside.__version__}\"", f.read())  # the tag a house puts in
+            self.assertEqual(re.findall(r"@v([0-9.]+)\"", f.read()), [public])
+        self.assertLessEqual(number(public), number(hearthside.__version__))
 
     def test_the_commands_and_the_version(self):
         for name, target in PROJECT["project"]["scripts"].items():

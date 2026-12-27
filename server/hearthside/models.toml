@@ -63,3 +63,18 @@ write = [
   { path = "hf-home/hub/models--Aratako--Irodori-TTS-v5-Small/refs/main", text = "4d96f8a7c51ae62c70b89ee34b735e521eb074c6" },
   { path = "hf-home/hub/models--Aratako--Semantic-DACVAE-Japanese-32dim/refs/main", text = "47376ee24834d7a05a48ebabfe3cde29b3c5e214" },
 ]
+
+# 速い声の部品。chibi-tts のモデルに入っているのは配布元の声 (yamato、mio)。キャラクターの声は、このモデルから自分で作る (docs/models.md)
+[tts-chibi]
+part = "tts"
+title = "chibi-tts Small と、読みを決める chibi-yomi: CPU で動く速い声のモデル"
+source = "https://huggingface.co/simulacra-inc/chibi-tts"
+license = "Apache-2.0（chibi-tts、chibi-yomi）"
+settings = { model = "{dir}/chibi/chibi-tts", yomi = "{dir}/chibi/chibi-yomi" }
+files = [
+  { url = "https://huggingface.co/simulacra-inc/chibi-tts/resolve/f1d97065f3bd87586e2af41aef24e9acc8569c95/config.json", path = "chibi/chibi-tts/config.json", size = 3201, sha256 = "e45b8c853a4b15a78cbabbbe1d7a8524c1f378fe33ead0d3528044b94651d52a" },
+  { url = "https://huggingface.co/simulacra-inc/chibi-tts/resolve/f1d97065f3bd87586e2af41aef24e9acc8569c95/model.safetensors", path = "chibi/chibi-tts/model.safetensors", size = 18150892, sha256 = "863f3fa6dce356eb328f31266a624e83976b74df57d5e5d703c78aba40eb9092" },
+  { url = "https://huggingface.co/simulacra-inc/chibi-yomi/resolve/d76d99c3c193db5bdd3086cb1723e80fb70749fd/config.json", path = "chibi/chibi-yomi/config.json", size = 93995, sha256 = "53fdf23178303f662c08dbc213bc911945bb7c558948c305a466d5aac886de1b" },
+  { url = "https://huggingface.co/simulacra-inc/chibi-yomi/resolve/d76d99c3c193db5bdd3086cb1723e80fb70749fd/model.safetensors", path = "chibi/chibi-yomi/model.safetensors", size = 41119556, sha256 = "e39c28fdb8f839eb19b36f0d000b7000e5476e68c3a26f4c409241d8578037c0" },
+  { url = "https://huggingface.co/simulacra-inc/chibi-yomi/resolve/d76d99c3c193db5bdd3086cb1723e80fb70749fd/words.tsv", path = "chibi/chibi-yomi/words.tsv", size = 193974, sha256 = "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e" },
+]

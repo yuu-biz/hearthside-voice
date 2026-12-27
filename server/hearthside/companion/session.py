@@ -19,6 +19,7 @@ from .config import FACTOR_EVERY, WAITER_IDLE_MIN, CompanionError, Stopped, sett
 from .ears import EarsMixin, SpeechRecognition
 from .flow import FlowMixin
 from .history import History, now_text
+from .light import NOTE, read_lights
 from .parts import Table
 from .switch import PartsMixin
 from .reactions import ReactionsMixin
@@ -37,6 +38,10 @@ class Companion(CharacterMixin, VoiceChoiceMixin, EarsMixin, ReactionsMixin, Flo
         self.base_settings = settings(house)
         self.parts = Table(self.base_settings, house.places.settings("parts"), house.places.settings("use"))
         self.s = self.parts.overlay(self.base_settings)
+        self.lights = read_lights(self.base_settings, house.places.root)  # {} in a house without light voices
+        for x in self.lights.values():
+            if not x.there():
+                log(f"companion light voice {x.name}: its files are not there; it is not in the list")
         self.switch_lock, self.parts_note, self.stt_cmd = threading.Lock(), "", stt_cmd
         self.declared = {}  # client name -> the names of the parts at the client it runs (declare_parts)
         self.voice_cmd = voice_cmd
@@ -133,7 +138,8 @@ class Companion(CharacterMixin, VoiceChoiceMixin, EarsMixin, ReactionsMixin, Flo
         h = self.history.state
         return {"state": self.state, "detail": self.detail, "error": self.error, "model": self.s["model"], "with_llm": self.with_llm,
                 "waiting_for_gpu": self.state == "starting" and self.waiting_for_gpu,
-                "character": {k: self.character.get(k) for k in ("id", "name", "greeting", "voice_caption")},
+                "character": {**{k: self.character.get(k) for k in ("id", "name", "greeting", "voice_caption")},
+                              **({"voice_caption": f"{x.label}。{NOTE}"} if (x := self._chosen_light()) else {})},
                 "profile": self.profile, "characters": self.characters(),
                 "character_file": os.path.relpath(self.character["file"], self.house.places.root),
                 "holder": self.gate.holder(), "ready_info": self.ready_info,

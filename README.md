@@ -13,12 +13,12 @@ English: [README.en.md](README.en.md)
 
 ## いまの状態
 
-- バージョン: 0.4.34 (サーバー)、0.4.18 (Windows アプリ)
+- バージョン: 0.4.36 (サーバー)、0.4.18 (Windows アプリ)
 - LLM: API キーなしで呼べるサーバーにだけつながります。OpenAI のような、キーが必要なサービスには未対応です。
 - 言語: 日本語だけに対応しています。ウェイクワード、割り込みと相づちの聞き分け、定型応答、依頼の判定が日本語を前提にしています。
 - 音声で会話するには Windows アプリが要ります。サーバーがブラウザーに出すのは、依頼・記録・設定の管理画面だけです。
 - Windows アプリ (x64) は、[GitHub のリリース](https://github.com/yuu-biz/hearthside-voice/releases) に zip があります。インストーラーと署名はありません。
-- サーバーは 127.0.0.1 だけで待ち受けます。別の PC のアプリからつなぐには、サーバーの前段に `tailscale serve` などのリバースプロキシを置きます ([docs/serve.md](docs/serve.md))。
+- サーバーは 127.0.0.1 だけで待ち受けます。Tailscale は必須ではありません。アプリとサーバーが同じ PC なら追加の設定は不要で、別のマシンから接続するときは HTTPS のリバースプロキシを使います (下の「サーバーへの接続」)。
 - 自動試験は Linux だけで回しています。macOS は、インストールスクリプトが対象にしていますが、動作は未確認です。
 
 ## 必要なもの
@@ -95,12 +95,20 @@ hearthside serve                                     # 127.0.0.1:8395
 3. zip を好きな場所に展開し、`companion` フォルダーの `companion.exe` を起動します。アプリに署名がないので、Windows が「Windows によって PC が保護されました」と警告します。2 の値が一致していて、このアプリを信頼するときだけ、「詳細情報」→「実行」で起動します。
 4. `hearthside token add pc --private-voices` で作ったトークンと、「接続先」にサーバーの URL を入れて、「つなぐ」を押します。
 
-| サーバーの場所 | 接続先の URL |
-|---|---|
-| アプリと同じ PC (WSL2 など。動作は未確認) | `http://127.0.0.1:8395` |
-| 別のマシン | `https://` で始まる URL。サーバーの前段に `tailscale serve` などのリバースプロキシを置きます ([docs/serve.md](docs/serve.md)) |
+接続先の URL は、次の「サーバーへの接続」の表のとおりです。
 
 マイクの設定、更新、消し方、うまくいかないときは [clients/desktop/README.md](clients/desktop/README.md) にあります。
+
+### サーバーへの接続
+
+Tailscale は必須ではありません。
+
+| サーバーの場所 | 必要なもの | 接続先の URL |
+|---|---|---|
+| アプリと同じ PC (WSL2 など。動作は未確認) | トークンだけ | `http://127.0.0.1:8395` |
+| 別のマシン | トークンと、サーバーの前段に置く HTTPS のリバースプロキシ (Caddy、nginx、`tailscale serve` など) | `https://` で始まる URL |
+
+`tailscale serve` を使う場合は、管理画面にトークンなしで、Tailscale のログイン名で入ることもできます。これは任意の機能です。Caddy の設定例とログイン名の登録のしかたは [docs/serve.md](docs/serve.md) にあります。
 
 ### 部品を動かす場所を選ぶ
 
@@ -173,7 +181,7 @@ curl -s -H 'Authorization: Bearer good' http://127.0.0.1:<port>/api/v1/device
 `hearthside serve` を使わずに、自分の FastAPI アプリへ組み込むこともできます。
 
 ```sh
-pip install "hearthside @ git+https://github.com/yuu-biz/hearthside-voice@v0.4.34"
+pip install "hearthside @ git+https://github.com/yuu-biz/hearthside-voice@v0.4.36"
 ```
 
 そのバージョンのタグがないときは、`@` の後ろにコミットかブランチの名前を書きます。取得済みのフォルダーからなら `pip install .` でも入ります。

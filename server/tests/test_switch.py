@@ -13,7 +13,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_house as H  # noqa: E402
 import test_serve as S  # noqa: E402
-from hearthside import companion as C, config_file as F, part_server as P, testing, tokens as T  # noqa: E402
+from hearthside import companion as C, companion_ports as ports, config_file as F, part_server as P, testing, tokens as T  # noqa: E402
 
 TOKEN = "t-" + "z" * 30
 
@@ -129,6 +129,109 @@ class Switching(unittest.TestCase):
         time.sleep(0.5)
         self.assertLessEqual(threading.active_count(), threads + 3)
         self.assertLessEqual(len(os.listdir("/proc/self/fd")), fds + 6)
+
+
+class LineGate(ports.NothingGate):
+    """A gate with a line (or, guard None, one that only says that someone waits). holds: each time the GPU was asked for."""
+
+    def __init__(self, line=True):
+        self.someone, self.holds = False, []
+        self.guard = self if line else None
+
+    def someone_waits(self):
+        return self.someone
+
+    def view(self):
+        return None
+
+    def can_preempt(self):
+        return False, None
+
+    def waiting(self):
+        return self.someone
+
+    def wrap(self, command, job, wait, parts):
+        if parts:
+            self.holds.append((wait > 0, parts))
+        return list(command)
+
+
+class SomeoneWaits(unittest.TestCase):
+    """Two voices on the server's GPU: moving from one to the other lets the GPU go and stands in line again. Not while a job
+    waits for it: that job would go first, and no reply could be made until it ends."""
+
+    def companion(self, gate):
+        data = tempfile.mkdtemp(prefix="hearthside-line-")
+        self.addCleanup(shutil.rmtree, data, True)
+        head = H.Head()
+        self.addCleanup(head.stop)
+        voice = lambda gpu: {"kind": "tts", "engine": "worker", "command": list(H.VOICE), "gpu": gpu}  # noqa: E731
+        places = H.Places(data, {"stt_vad": False, "reactions": False, "prime": False, "intent_llm": False, "quick": False, "tasks": False})
+        places.sections.update(parts={"head": {"kind": "llm", "engine": "openai", "url": head.url, "model": "far"}, "a": voice(True), "b": voice(True),
+                                      "light": voice(False), "ears": {"kind": "stt", "engine": "worker"}, "ears-2": {"kind": "stt", "engine": "worker"}},
+                               use={"front": ["head"], "tts": ["a"], "stt": ["ears"]})
+        comp = C.Companion(H.house(data, places=places, gate=gate), lambda *a: None, stt_cmd=H.EARS)
+        self.addCleanup(comp.stop, "test over")
+        comp.start()
+        t0 = time.time()
+        while comp.state != "ready" and time.time() - t0 < 20:
+            time.sleep(0.05)
+        self.assertEqual(comp.state, "ready", comp.error)
+        return comp
+
+    def refused(self, comp, **use):
+        with self.assertRaises(C.CompanionError) as e:
+            comp.use_parts(use=use)
+        self.assertEqual((e.exception.code, e.exception.status), ("part_failed", 409))
+        self.assertIn("GPU を待っている仕事", str(e.exception))
+
+    def test_the_voice_stays_while_a_job_waits_and_moves_when_none_does(self):
+        for line in (True, False):
+            with self.subTest(line=line):
+                gate = LineGate(line)
+                comp = self.companion(gate)
+                was, gate.someone = comp.voice, True
+                self.refused(comp, tts=["b"])
+                self.assertIs(comp.voice, was)  # never let go
+                self.assertEqual((comp.parts["tts"].name, len(gate.holds)), ("a", 1))
+                events = []
+                comp.turn("こんにちは", events.append, voice=True)
+                self.assertIn("audio", {e["type"] for e in events})
+                gate.someone = False
+                comp.use_parts(use={"tts": ["b"]})
+                self.assertEqual((comp.parts["tts"].name, gate.holds[1:]), ("b", [(True, ("tts",))]))
+
+    def test_a_job_that_comes_while_a_reply_is_made(self):
+        gate = LineGate()
+        comp = self.companion(gate)
+        was, model, out = comp.voice, comp.model, []
+        comp.turn_lock.acquire()  # a reply at work
+
+        def move():
+            try:
+                comp.use_parts(use={"tts": ["b"], "stt": ["ears-2"]})
+            except C.CompanionError as e:
+                out.append(e.code)
+        t = threading.Thread(target=move)
+        t.start()
+        t0 = time.time()
+        while comp.parts["stt"].name != "ears-2" and time.time() - t0 < 5:  # asked when nobody waited
+            time.sleep(0.02)
+        gate.someone = True
+        comp.turn_lock.release()
+        t.join(10)
+        self.assertEqual(out, ["part_failed"])
+        self.assertIs(comp.voice, was)
+        self.assertIs(comp.model, model)
+        self.assertEqual((comp.parts["tts"].name, comp.parts["stt"].name), ("a", "ears"))
+        self.assertIn("サンプル", comp.stt.transcribe(b"\0\0" * 16000)["text"])  # the ears are there again
+
+    def test_what_does_not_stand_in_line_again_is_moved(self):
+        gate = LineGate()
+        comp = self.companion(gate)
+        gate.someone = True
+        comp.use_parts(use={"tts": ["light"]})  # lets the GPU go, and needs it no more
+        self.assertEqual((comp.parts["tts"].name, len(gate.holds)), ("light", 1))
 
 
 class Paths(unittest.TestCase):

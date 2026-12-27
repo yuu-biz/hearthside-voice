@@ -8,6 +8,7 @@ import wave
 
 from .config import CompanionError
 from .ears import decode_audio
+from .light import ref_key
 from .judge import hold_of, intent_of, kana_core
 
 # The sound of listening before a reply (「うん。」): which, if any. Greetings and short lines get none (the reply itself is
@@ -46,7 +47,7 @@ class ReactionsMixin:
 
     def _reaction_file(self, text, ref):
         v = self.voice.voice_file() if self.voice else ""
-        key = hashlib.sha256(f"{text}|{self.house.voices.key(ref) if ref else v}|{self.s['tts_num_steps']}|{self.s['tts_worker'] or ''}|3".encode()).hexdigest()[:12]
+        key = hashlib.sha256(f"{text}|{ref_key(self.house.voices, ref) if ref else v}|{self.s['tts_num_steps']}|{self.s['tts_worker'] or ''}|3".encode()).hexdigest()[:12]
         return f"react-{key}.wav"
 
     def _reaction_make(self, text, path, ref):

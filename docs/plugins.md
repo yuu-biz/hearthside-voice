@@ -140,7 +140,7 @@ class MyGateTest(GateContract, unittest.TestCase):
 
 ## 音声合成ワーカーの規則
 
-`Voice` (`server/hearthside/companion/voice.py`) は、`[companion] tts_worker` (空なら `places.voice_worker()`) の末尾に設定 JSON ファイルのパス (`tts-settings.json`、権限 600) を付けて起動します。同梱の実装は `companion_tts.py` と `companion_tts_mf.py` で、そのファイルのパスが `hearthside.voice_worker.TTS` と `hearthside.voice_worker.TTS_MF` に入っています (Python から `[sys.executable, TTS]` のように、コマンドの一部として使います)。
+`Voice` (`server/hearthside/companion/voice.py`) は、`[companion] tts_worker` (空なら `places.voice_worker()`) の末尾に設定 JSON ファイルのパス (`tts-settings.json`、権限 600) を付けて起動します。同梱の実装は `companion_tts.py`、`companion_tts_mf.py`、`companion_tts_chibi.py` (速い声。設定 JSON の前に、声の JSON のパスも受け取る) で、そのファイルのパスが `hearthside.voice_worker.TTS`、`TTS_MF`、`TTS_CHIBI` に入っています (Python から `[sys.executable, TTS]` のように、コマンドの一部として使います)。
 
 ### 設定 JSON (`tts-settings.json`)
 

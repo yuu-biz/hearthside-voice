@@ -24,7 +24,7 @@ Python 3.14 以上が必要です。OS の Python が古いときは、python.or
 
 `<prefix>` の既定は `~/.local/share/hearthside` (`--prefix` で変更)、`<config>` の既定は `~/.config/hearthside` (`--config` で変更) です。どちらも、本人だけが開ける権限 (700) で作ります。
 
-待ち受けは 127.0.0.1 だけです (サーバー 8395、音声認識の部品 8401)。ほかのマシンから使うときは、前段に `tailscale serve` などのリバースプロキシを置きます。
+待ち受けは 127.0.0.1 だけです (サーバー 8395、音声認識の部品 8401)。同じ PC から使うなら、追加の設定は不要です。別のマシンから使うときは、前段に HTTPS のリバースプロキシ (Caddy、nginx、`tailscale serve` など) を置き、トークンで接続します。Tailscale は必須ではありません。設定例は [serve.md](serve.md) の「別のマシンから接続する」にあります。
 
 インストールした後は、まず `config.toml` に LLM・音声認識・音声合成の設定を書き ([serve.md](serve.md))、次の順に進めます。
 

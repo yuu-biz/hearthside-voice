@@ -22,6 +22,9 @@ DEFAULTS = {
     # (Irodori v5 MF): the voice made earlier by companion_tts.py, or a chosen voice, is its reference
     "tts_worker": [],
     "tts_needs_ref": False,
+    # voices of a character with a small worker of their own on the CPU, chosen in the list of voices (light.py): {name: {label, character,
+    # python, model, yomi, voice, threads, words}}. None: nothing changes
+    "light_voices": {},
     "tts_precision": "fp32",
     "tts_num_steps": 40,
     "tts_codec_device": "cpu",

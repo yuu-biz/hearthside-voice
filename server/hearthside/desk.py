@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import companion, errands, quick
+from .companion.light import ref_key
 from .companion_routes import legacy, may_answer, route
 
 TIMES = {"follow_seconds": (10, 300), "idle_minutes": (1, 30)}  # what a client may change, and how far (PUT desk/times)
@@ -109,7 +110,7 @@ class Clips:
             except OSError:
                 pass
         try:
-            src = c.house.voices.file_key(ref) if ref else f"{c.character.get('voice_caption')}|{c.character.get('voice_seed')}"
+            src = ref_key(c.house.voices, ref, file=True) if ref else f"{c.character.get('voice_caption')}|{c.character.get('voice_seed')}"
         except OSError:
             src = name
         sound = f"|{c.character['speed']}|{c.character['eq']}" if c.character.get("speed", 1.0) != 1.0 or c.character.get("eq") else ""  # the speed and the sound of a clip (none: as before)

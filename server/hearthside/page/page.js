@@ -1,7 +1,7 @@
 // The owner's page of hearthside serve: the errands (and the answer to what they ask), the record, the settings. It reads and asks
 // the API v1 of the same server; the owner is told by the front (tailscale serve's login, hearthside.logins) or by a token given
 // here (kept for this tab only). Nothing of the conversation is kept in the browser.
-import { actions, headers, lines, oldest, order, PICTURES, sizeText, words } from "./core.mjs";
+import { actions, headers, lines, oldest, order, PICTURES, sizeText, voiceLabel, voiceNote, words } from "./core.mjs";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -132,6 +132,7 @@ $("older").onclick = () => loadRecord(true);
 async function loadSettings() {
   try {
     const [s, c] = await Promise.all([call("GET", "/settings"), call("GET", "/characters")]);
+    await loadVoices(c.profile);
     const set = (id, v, [lo, hi]) => { const i = $(id); i.value = v; i.min = lo; i.max = hi; };
     set("follow", s.follow_seconds, s.limits.follow_seconds);
     set("idle", s.idle_minutes, s.limits.idle_minutes);
@@ -143,11 +144,24 @@ async function loadSettings() {
     note("");
   } catch (e) { note(e.message); }
 }
+// the voices of the one talked with now; another character's are read after it is chosen
+async function loadVoices(profile) {
+  const row = $("voice-row"), s = $("voice");
+  try {
+    const d = await call("GET", "/voices"), now = d.current.name;
+    s.replaceChildren(...d.voices.map((v) => { const o = el("option", "", voiceLabel(v)); o.value = v.name; o.selected = v.name === now; o.dataset.note = voiceNote(v); return o; }));
+    s.dataset.now = now; s.dataset.of = profile;
+    row.hidden = d.voices.length < 2;
+  } catch { row.hidden = true; }
+  s.onchange();
+}
+$("voice").onchange = () => { const t = $("voice-row").hidden ? "" : $("voice").selectedOptions[0]?.dataset.note || ""; $("voice-note").textContent = t; $("voice-note").hidden = !t; };
 $("settings-form").onsubmit = async (ev) => {
   ev.preventDefault();
   try {
     await call("PUT", "/settings", { follow_seconds: Number($("follow").value), idle_minutes: Number($("idle").value), reactions: $("reactions").checked });
     await call("PUT", "/character", { profile: $("character").value });
+    if (!$("voice-row").hidden && $("voice").value !== $("voice").dataset.now && $("character").value === $("voice").dataset.of) await call("PUT", "/voice", { name: $("voice").value });
     if (!$("place-row").hidden && $("place").value !== $("settings-form").dataset.place) await call("PUT", "/settings/place", { place: $("place").value });
     note("保存しました。");
     await loadSettings();

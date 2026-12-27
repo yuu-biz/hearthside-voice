@@ -190,12 +190,13 @@ export class Brain {
     if (j.busy) this.note(`${CROWDED}、文字にするのに ${Math.round(j.stt_s || 0)} 秒かかりました。`);  // the server's CPU is full: slow is not broken
     else if (this.page.note?.startsWith(CROWDED)) this.note("");
     if (about.mode === "wait") {
+      if (about.barged) { if (j.call && this.mode === "wait") this.out.hush(); else this.out.resume("here"); }  // spoken over a fixed line (「ごめんね」): left stopped, the next replies would have no voice
       const end = j.call && this.mode === "wait" && this.finish.of(j.text, true);
       if (end) { await this.bye(end); return; }  // 「ソラ、おやすみ」 while nothing is under way: nothing is woken for it
       if (j.call && this.mode === "wait") { this.host.count("woke"); await this.summon(j.text, about.tStop); } else this.show();
       return;
     }
-    if (this.mode !== "talk" || !this.listening()) return;
+    if (this.mode !== "talk" || !this.listening()) { if (about.barged) this.out.resume("here"); return; }
     const end = !this.ownVoice(j.text) && (j.action === "send" || (j.reason === "echo" && !about.playing)) && this.finish.of(j.text);  // echo: she had just said 「おやすみ」 too
     if (end) { await this.bye(end, about.playing); return; }
     if (j.action === "send" && this.ownVoice(j.text)) j = { ...j, action: "drop" };

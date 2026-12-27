@@ -48,6 +48,8 @@ hearthside に同梱するのは、コードと、下の「同梱する物」だ
              https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim
              MF の GGUF 版 (Q8_0。speech.cpp で動かすとき。models.toml にはない)  MIT
              https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-MF-GGUF
+             速い声 (CPU。任意): chibi-tts Small と chibi-yomi  Apache-2.0
+             https://huggingface.co/simulacra-inc/chibi-tts と https://huggingface.co/simulacra-inc/chibi-yomi
              元の Irodori-TTS (https://github.com/Aratako/Irodori-TTS) と、
              その依存パッケージのライセンスは、それぞれの取得元を見てください。
   LLM  OpenAI 互換の API で呼べる、利用者が選んだもの。開発時は Gemma 4 (Apache-2.0) で確かめています。

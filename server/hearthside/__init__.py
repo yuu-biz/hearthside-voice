@@ -2,7 +2,7 @@
 through the ports of companion_ports.py."""
 import os
 
-__version__ = "0.4.34"
+__version__ = "0.4.36"
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # the folders of the repository that the package carries inside it (pyproject.toml: package-dir)

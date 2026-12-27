@@ -14,7 +14,7 @@
                  routes: called with (app, server) after the paths of hearthside, for the house's own paths;
                  paths: folders put before the others for those modules
 
-A relative path is from the folder of the file; "~" is the home folder. In a command, "{TTS}" and "{TTS_MF}" are the bundled voice
+A relative path is from the folder of the file; "~" is the home folder. In a command, "{TTS}", "{TTS_MF}" and "{TTS_CHIBI}" are the bundled voice
 workers (hearthside.voice_worker) and "{python}" this Python."""
 import importlib
 import ipaddress
@@ -93,7 +93,7 @@ class Config:
         """A command of the file: its placeholders filled."""
         if not isinstance(cmd, list) or not all(isinstance(x, str) for x in cmd):
             raise ConfigError(f"a command is a list of strings (got {cmd!r})")
-        fill = {"{TTS}": voice_worker.TTS, "{TTS_MF}": voice_worker.TTS_MF, "{python}": sys.executable}
+        fill = {"{TTS}": voice_worker.TTS, "{TTS_MF}": voice_worker.TTS_MF, "{TTS_CHIBI}": voice_worker.TTS_CHIBI, "{python}": sys.executable}
         return [fill.get(x, x) for x in cmd]
 
     def part(self, name, default=None):

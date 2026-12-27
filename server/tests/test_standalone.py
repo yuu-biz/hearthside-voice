@@ -4,6 +4,7 @@ from the page), a token wins over the header, tokens carried over by their hash,
 settings. Over real HTTP, fake parts."""
 import contextlib
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -12,6 +13,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 
@@ -109,6 +111,17 @@ worker = ["{{python}}", "{testing.EARS}"]
         st, _, _ = ask(self.url + f"/api/v1/errands/{tid}", "DELETE", {**who, "X-Hearthside-Request": "1"})
         self.assertEqual(st, 200)
 
+    @unittest.skipUnless(os.path.exists("/proc/net/tcp"), "needs /proc/net/tcp")
+    def test_the_header_is_believed_on_a_kept_connection(self):
+        """The front keeps its connection and sends many requests on it: each is accepted."""
+        c = http.client.HTTPConnection("127.0.0.1", int(self.url.rsplit(":", 1)[1]), timeout=30)
+        self.addCleanup(c.close)
+        for i in range(50):
+            c.request("GET", "/api/v1/errands", headers={"Tailscale-User-Login": OWNER})
+            r = c.getresponse()
+            r.read()
+            self.assertEqual(r.status, 200, i)
+
     def test_a_token_decides_and_the_header_is_not_looked_at(self):
         st, _, x = ask(self.url + "/api/v1/errands", headers={"Authorization": "Bearer " + self.t["client"], "Tailscale-User-Login": OWNER})
         self.assertEqual(st, 403)  # the PC app, not the owner, whatever the front says of the user
@@ -155,6 +168,24 @@ class Logins(unittest.TestCase):
                 lg.who({"client": client, "server": ("127.0.0.1", 8395)}, h, "GET")
         self.assertIsNone(lg.who({"client": ("127.0.0.1", 50000), "server": ("127.0.0.1", 8395)}, {"tailscale-user-login": "x@y"}, "GET"))
         self.assertFalse(L.OwnerLogins())  # none listed: the header is not looked at
+
+    def test_only_an_open_connection_that_a_program_holds_tells_its_uid(self):
+        for host, hexed in (("127.0.0.1", L._hex4), ("::1", L._hex6)):
+            c, s = (host, 50000), (host, 8395)
+            want = (hexed(*c), hexed(*s))
+
+            def table(state="01", uid=0, inode=77, want=want):
+                rows = ((want[1], want[0], "01", 1000, 55), (*want, state, uid, inode))  # the server's end is listed too
+                return "  sl  local_address rem_address   st\n" + "".join(
+                    f"   {i}: {a} {b} {st} 00000000:00000000 00:00000000 00000000  {u}        0 {n} 1 0 20 4 0 10 -1\n" for i, (a, b, st, u, n) in enumerate(rows))
+            there, missed = table(), table(want=(hexed(host, 1), want[1]))
+            for name, reads, uid, n in (("open", [there], 0, 1), ("another user's", [table(uid=1002)], 1002, 1),
+                                        ("closed", [table("04", inode=0), there], None, 1), ("closing", [table("05"), there], None, 1),
+                                        ("no holder", [table(inode=0), there], None, 1), ("the other end closed", [table("08"), there], None, 1),
+                                        ("missed once", [missed, there], 0, 2), ("not there", [missed] * 9, None, 3)):
+                with self.subTest(name, host=host), unittest.mock.patch.object(L, "_read", side_effect=reads) as r:
+                    self.assertEqual(L.peer_uid(c, s), uid)
+                    self.assertEqual(r.call_count, n)
 
     def test_a_change_needs_the_mark_and_an_origin_of_the_page(self):
         d = self.proc([(("127.0.0.1", 50000), ("127.0.0.1", 8395), 0)])
